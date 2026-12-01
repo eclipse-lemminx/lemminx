@@ -20,6 +20,7 @@ import static org.eclipse.lemminx.dom.parser.Constants._CCB;
 import static org.eclipse.lemminx.dom.parser.Constants._CMA;
 import static org.eclipse.lemminx.dom.parser.Constants._CSB;
 import static org.eclipse.lemminx.dom.parser.Constants._DQO;
+import static org.eclipse.lemminx.dom.parser.Constants._OSB;
 import static org.eclipse.lemminx.dom.parser.Constants._SIQ;
 import static org.eclipse.lemminx.dom.parser.Constants._SQO;
 import static org.eclipse.lemminx.utils.StringUtils.getString;
@@ -156,8 +157,18 @@ public class LSPMessageFormatter implements MessageFormatter {
 				stream.advance(2); // Consume quotation and':'
 			}
 			result.append(" - ");
-			while (stream.peekChar() != _CCB && stream.peekChar() != _CMA) { // } | ,
-				result.append((char) stream.peekChar());
+			// wildcards like WC["ns1","ns2"] contain commas
+			boolean inWildcard = false;
+			while (!stream.eos()) {
+				int c = stream.peekChar();
+				if (c == _OSB) {
+					inWildcard = true;
+				} else if (c == _CSB) {
+					inWildcard = false;
+				} else if (!inWildcard && (c == _CCB || c == _CMA)) { // } | ,
+					break;
+				}
+				result.append((char) c);
 				stream.advance(1);
 			}
 			result.append("\n");
@@ -180,7 +191,7 @@ public class LSPMessageFormatter implements MessageFormatter {
 		while (!stream.eos()) { // ]
 			stream.advance(1);// Consume ' ' or '[' if first item
 			sb.append(" - ");
-			while (stream.peekChar() != _CSB && stream.peekChar() != _CMA) { // ] | ,
+			while (!stream.eos() && stream.peekChar() != _CSB && stream.peekChar() != _CMA) { // ] | ,
 				sb.append((char) stream.peekChar());
 				stream.advance(1);
 			}
