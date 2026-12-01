@@ -173,6 +173,20 @@ public class XMLSchemaDiagnosticsTest extends AbstractCacheBasedTest {
 	}
 
 	@Test
+	public void cvc_complex_type_2_4_a_WildcardWithNamespaceList() throws Exception {
+		String xml = "<root xmlns:xsi=\"http://www.w3.org/2001/XMLSchema-instance\"\r\n" + //
+				"	xsi:noNamespaceSchemaLocation=\"src/test/resources/xsd/wildcard-namespace-list.xsd\">\r\n" + //
+				"	<a />\r\n" + //
+				"	<y:b xmlns:y=\"urn:y\" />\r\n" + // <- error
+				"</root>";
+
+		// The wildcard is described as WC["urn:x",""]: its commas and its empty
+		// namespace must not break the list of expected elements
+		String message = "Element name 'b' is invalid.\n\nOne of the following is expected:\n - c\n - WC[\"urn:x\",\"\"]\n\nError indicated by:\n {urn:y}\nwith code:";
+		testDiagnosticsFor(xml, d(3, 2, 3, 5, XMLSchemaErrorCode.cvc_complex_type_2_4_a, message));
+	}
+
+	@Test
 	public void cvc_complex_type_2_4_a_Disabled_Validation() throws Exception {
 		String xml = "<project xmlns=\"http://maven.apache.org/POM/4.0.0\"\r\n" + //
 				"	xmlns:xsi=\"http://www.w3.org/2001/XMLSchema-instance\"\r\n" + //
