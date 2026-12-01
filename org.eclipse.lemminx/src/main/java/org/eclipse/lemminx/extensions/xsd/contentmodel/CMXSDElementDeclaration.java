@@ -204,7 +204,7 @@ public class CMXSDElementDeclaration implements CMElementDeclaration {
 			// Schema constraint
 			int[] states = validator.startContentModel();
 			for (QName elementName : qNames) {
-				Object decl = validator.oneTransition(elementName, states, handler);
+				Object decl = validator.oneTransition(elementName, states, handler, document);
 				if (decl == null) {
 					if (isAllGroup) {
 						// For xs:all, skip invalid/unknown elements (e.g. typos) so that

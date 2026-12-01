@@ -315,7 +315,7 @@ public class DTDEntityDiagnosticsTest extends AbstractCacheBasedTest {
 		try {
 			// Set local as English for formatting integer in error message with ','
 			// See 64,000 in "The parser has encountered more than \"64,000\" entity
-			// expansions in this document; this is the limit imposed by the application."
+			// expansions in this document, which is the limit imposed by the application."
 			Locale.setDefault(Locale.ENGLISH);
 			String xml = "<?xml version=\"1.0\"?>\r\n" + //
 					"<!DOCTYPE lolz [\r\n" + //
@@ -334,7 +334,7 @@ public class DTDEntityDiagnosticsTest extends AbstractCacheBasedTest {
 					"<lolz>&lol9;</lolz>";
 
 			Diagnostic diagnostic = d(14, 6, 14, 12, DTDErrorCode.EntityExpansionLimitExceeded, //
-					"The parser has encountered more than \"64,000\" entity expansions in this document; this is the limit imposed by the application.",
+					"The parser has encountered more than \"64,000\" entity expansions in this document, which is the limit imposed by the application.",
 					"xml", DiagnosticSeverity.Error);
 			XMLAssert.testDiagnosticsFor(new XMLLanguageService(), xml, null, null, null, false, settings, diagnostic);
 		} finally {
@@ -370,7 +370,7 @@ public class DTDEntityDiagnosticsTest extends AbstractCacheBasedTest {
 					"<lolz>&lol9;</lolz>";
 
 			Diagnostic diagnostic = d(14, 6, 14, 12, DTDErrorCode.EntityExpansionLimitExceeded, //
-					"The parser has encountered more than \"10\" entity expansions in this document; this is the limit imposed by the application.",
+					"The parser has encountered more than \"10\" entity expansions in this document, which is the limit imposed by the application.",
 					"xml", DiagnosticSeverity.Error);
 			XMLAssert.testDiagnosticsFor(new XMLLanguageService(), xml, null, null, null, false, settings, diagnostic);
 
