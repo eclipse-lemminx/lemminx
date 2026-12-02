@@ -66,7 +66,8 @@ public class XSDHighlightingParticipant implements IHighlightingParticipant {
 								DocumentHighlightKind.Write));
 					});
 
-		} else if (XSDUtils.isXSTargetElement(attr.getOwnerElement())) {
+		} else if ("name".equals(attr.getName()) && (XSDUtils.isXSTargetElement(attr.getOwnerElement())
+				|| XSDUtils.isXSIdentityConstraint(attr.getOwnerElement()))) {
 			// It's an target attribute, highlight all origin attributes linked to this
 			// target attribute
 			DOMAttr targetAttr = attr;

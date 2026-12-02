@@ -100,6 +100,50 @@ public class XSDReferenceExtensionsTest extends AbstractCacheBasedTest {
 		testReferencesFor(xml, l("test.xsd", r(2, 29, 2, 45)), l("test.xsd", r(7, 23, 7, 39)));
 	}
 
+	@Test
+	public void referenceOnKeyName() throws BadLocationException {
+		String xml = "<?xml version=\"1.1\" ?>\r\n" + //
+				"<xs:schema xmlns:xs=\"http://www.w3.org/2001/XMLSchema\">\r\n" + //
+				"	<xs:element name=\"root\">\r\n" + //
+				"		<xs:key name=\"p|k\">\r\n" + //
+				"			<xs:selector xpath=\"item\" />\r\n" + //
+				"			<xs:field xpath=\"@id\" />\r\n" + //
+				"		</xs:key>\r\n" + //
+				"		<xs:keyref name=\"fk\" refer=\"pk\">\r\n" + //
+				"			<xs:selector xpath=\"ref\" />\r\n" + //
+				"			<xs:field xpath=\"@id\" />\r\n" + //
+				"		</xs:keyref>\r\n" + //
+				"	</xs:element>\r\n" + //
+				"	<xs:element name=\"other\">\r\n" + //
+				"		<xs:key ref=\"pk\" />\r\n" + //
+				"	</xs:element>\r\n" + //
+				"</xs:schema>";
+		testReferencesFor(xml, l("test.xsd", r(7, 29, 7, 33)), l("test.xsd", r(13, 14, 13, 18)));
+	}
+
+	@Test
+	public void referenceOnKeyNameWithAnnotation() throws BadLocationException {
+		String xml = "<?xml version=\"1.1\" ?>\r\n" + //
+				"<xs:schema xmlns:xs=\"http://www.w3.org/2001/XMLSchema\">\r\n" + //
+				"	<xs:element name=\"root\">\r\n" + //
+				"		<xs:annotation>\r\n" + //
+				"			<xs:documentation>\r\n" + //
+				"				<xs:keyref name=\"example\" refer=\"pk\" />\r\n" + //
+				"			</xs:documentation>\r\n" + //
+				"		</xs:annotation>\r\n" + //
+				"		<xs:key name=\"p|k\">\r\n" + //
+				"			<xs:selector xpath=\"item\" />\r\n" + //
+				"			<xs:field xpath=\"@id\" />\r\n" + //
+				"		</xs:key>\r\n" + //
+				"		<xs:keyref name=\"fk\" refer=\"pk\">\r\n" + //
+				"			<xs:selector xpath=\"ref\" />\r\n" + //
+				"			<xs:field xpath=\"@id\" />\r\n" + //
+				"		</xs:keyref>\r\n" + //
+				"	</xs:element>\r\n" + //
+				"</xs:schema>";
+		testReferencesFor(xml, l("test.xsd", r(12, 29, 12, 33)));
+	}
+
 	private void testReferencesFor(String xml, Location... expectedItems) throws BadLocationException {
 		XMLAssert.testReferencesFor(xml, "test.xsd", expectedItems);
 	}

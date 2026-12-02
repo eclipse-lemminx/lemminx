@@ -1,0 +1,11 @@
+<?xml version="1.1" encoding="UTF-8"?>
+<xs:schema xmlns:xs="http://www.w3.org/2001/XMLSchema">
+	<xs:override schemaLocation="missing.xsd">
+		<xs:element name="root">
+			<xs:key name="pk">
+				<xs:selector xpath="item" />
+				<xs:field xpath="@id" />
+			</xs:key>
+		</xs:element>
+	</xs:override>
+</xs:schema>

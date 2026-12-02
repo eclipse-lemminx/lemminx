@@ -141,6 +141,44 @@ public class XSDHighlightingExtensionsTest extends AbstractCacheBasedTest {
 	}
 
 	@Test
+	public void highlightingOnKeyName() throws BadLocationException {
+		// highlighting on xs:key/@name
+		String xml = "<?xml version=\"1.1\" ?>\r\n" + //
+				"<xs:schema xmlns:xs=\"http://www.w3.org/2001/XMLSchema\">\r\n" + //
+				"	<xs:element name=\"root\">\r\n" + //
+				"		<xs:key name=\"p|k\">\r\n" + //
+				"			<xs:selector xpath=\"item\" />\r\n" + //
+				"			<xs:field xpath=\"@id\" />\r\n" + //
+				"		</xs:key>\r\n" + //
+				"		<xs:keyref name=\"fk\" refer=\"pk\">\r\n" + //
+				"			<xs:selector xpath=\"ref\" />\r\n" + //
+				"			<xs:field xpath=\"@id\" />\r\n" + //
+				"		</xs:keyref>\r\n" + //
+				"	</xs:element>\r\n" + //
+				"</xs:schema>";
+		testHighlightsFor(xml, hl(r(3, 15, 3, 19), Write), hl(r(7, 29, 7, 33), Read));
+	}
+
+	@Test
+	public void noHighlightOnKeyId() throws BadLocationException {
+		// xs:key/@id is not the name of the identity constraint
+		String xml = "<?xml version=\"1.1\" ?>\r\n" + //
+				"<xs:schema xmlns:xs=\"http://www.w3.org/2001/XMLSchema\">\r\n" + //
+				"	<xs:element name=\"root\">\r\n" + //
+				"		<xs:key name=\"pk\" id=\"o|ther\">\r\n" + //
+				"			<xs:selector xpath=\"item\" />\r\n" + //
+				"			<xs:field xpath=\"@id\" />\r\n" + //
+				"		</xs:key>\r\n" + //
+				"		<xs:keyref name=\"fk\" refer=\"other\">\r\n" + //
+				"			<xs:selector xpath=\"ref\" />\r\n" + //
+				"			<xs:field xpath=\"@id\" />\r\n" + //
+				"		</xs:keyref>\r\n" + //
+				"	</xs:element>\r\n" + //
+				"</xs:schema>";
+		testHighlightsFor(xml);
+	}
+
+	@Test
 	public void noHighlightOnRefWithoutValue() throws BadLocationException {
 		// highlighting on xs:simpleType/@name
 		String xml = "<?xml version=\"1.0\" ?>\r\n" + //

@@ -70,7 +70,7 @@ public class XSDUtils {
 	 */
 	public enum BindingType {
 
-		COMPLEX, SIMPLE, COMPLEX_AND_SIMPLE, NONE, REF, ELEMENT;
+		COMPLEX, SIMPLE, COMPLEX_AND_SIMPLE, NONE, REF, ELEMENT, KEY;
 
 		public boolean isSimple() {
 			return BindingType.COMPLEX_AND_SIMPLE.equals(this) || BindingType.SIMPLE.equals(this);
@@ -120,7 +120,14 @@ public class XSDUtils {
 			if ("ref".equals(name)) {
 				// - <xs:element ref="
 				// - <xs:group ref="
+				// - <xs:unique ref="
+				// - <xs:key ref="
+				// - <xs:keyref ref="
 				return BindingType.REF;
+			}
+			if ("refer".equals(name) && isXSKeyref(originAttr.getOwnerElement())) {
+				// - <xs:keyref refer="
+				return BindingType.KEY;
 			}
 			if ("itemType".equals(name)) {
 				// - <xs:list itemType="
@@ -187,12 +194,13 @@ public class XSDUtils {
 
 		// Loop for element complexType.
 		searchXSTargetAttributes(originAttr, bindingType, matchAttr, collector, documentElement, targetNamespacePrefix,
-				originName, new HashSet<>(), searchInExternalSchema);
+				originName, new HashSet<>(), Collections.emptyMap(), searchInExternalSchema);
 	}
 
 	private static void searchXSTargetAttributes(DOMAttr originAttr, BindingType bindingType, boolean matchAttr,
 			BiConsumer<String, DOMAttr> collector, DOMElement documentElement, String targetNamespacePrefix,
-			String originName, Set<String> visitedURIs, boolean searchInExternalSchema) {
+			String originName, Set<String> visitedURIs, Map<String, DOMElement> overridingDeclarations,
+			boolean searchInExternalSchema) {
 		DOMDocument document = documentElement.getOwnerDocument();
 		String documentURI = document.getDocumentURI();
 		// A chameleon XML Schema (without targetNamespace) must be searched in each
@@ -206,11 +214,33 @@ public class XSDUtils {
 		// Map of schemaLocation -> components declared by xs:redefine / xs:override,
 		// by component key
 		Map<String, Map<String, DOMAttr>> replacingComponents = null;
+		boolean identityConstraint = isIdentityConstraintBinding(originAttr.getOwnerElement(), bindingType);
+		// Map of schemaLocation -> declarations which replace the ones of the external
+		// schema, by component key
+		Map<String, Map<String, DOMElement>> externalOverridingDeclarations = null;
+		// Map of schemaLocation -> xs:override, for the external schemas which can't be
+		// searched
+		Map<String, DOMElement> identityConstraintOverrides = null;
 		NodeList children = documentElement.getChildNodes();
 		for (int i = 0; i < children.getLength(); i++) {
 			Node node = children.item(i);
 			if (node.getNodeType() == Node.ELEMENT_NODE) {
 				Element targetElement = (Element) node;
+				if (identityConstraint && !isXSOverride(targetElement)) {
+					// The identity constraints are declared inside the element declarations,
+					// which xs:override replaces with their contents, even inside xs:redefine
+					List<DOMNode> declarations = isXSRedefine(targetElement)
+							? ((DOMElement) targetElement).getChildren()
+							: Collections.singletonList((DOMElement) targetElement);
+					for (DOMNode declaration : declarations) {
+						if (declaration.isElement()) {
+							searchXSIdentityConstraints(originAttr, bindingType, matchAttr, collector,
+									overridingDeclarations.getOrDefault(getComponentKey(declaration),
+											(DOMElement) declaration),
+									targetNamespacePrefix, originName);
+						}
+					}
+				}
 				if (isBounded(originAttr.getOwnerElement(), bindingType, targetElement)) {
 					// node is a xs:complexType, xs:simpleType element, xsl:element, xs:group which
 					// matches the binding type of the originAttr
@@ -260,6 +290,35 @@ public class XSDUtils {
 							}
 						}
 					}
+					if (identityConstraint && searchInExternalSchema && schemaLocation != null) {
+						Map<String, DOMElement> declarations = overridingDeclarations;
+						if (isXSRedefine(targetElement)) {
+							// The redefined schemas are outside the target set of xs:override
+							declarations = Collections.emptyMap();
+						} else if (isXSOverride(targetElement)) {
+							declarations = new HashMap<>();
+							for (DOMNode child : ((DOMElement) targetElement).getChildren()) {
+								String key = getComponentKey(child);
+								if (key != null) {
+									declarations.put(key, (DOMElement) child);
+								}
+							}
+							// The outer xs:override wins
+							declarations.putAll(overridingDeclarations);
+							if (identityConstraintOverrides == null) {
+								identityConstraintOverrides = new HashMap<>();
+							}
+							identityConstraintOverrides.put(schemaLocation, (DOMElement) targetElement);
+						}
+						if (externalOverridingDeclarations == null) {
+							externalOverridingDeclarations = new HashMap<>();
+						}
+						externalOverridingDeclarations.put(schemaLocation, declarations);
+					} else if (identityConstraint && isXSOverride(targetElement)) {
+						// The overridden declarations can't be checked
+						searchXSIdentityConstraints(originAttr, bindingType, matchAttr, collector,
+								(DOMElement) targetElement, targetNamespacePrefix, originName);
+					}
 				}
 			}
 		}
@@ -286,15 +345,33 @@ public class XSDUtils {
 						BiConsumer<String, DOMAttr> externalCollector = replacements != null
 								? createReplacingCollector(collector, replacements, externalPrefix)
 								: collector;
+						// xs:import doesn't override the declarations of another namespace
+						Map<String, DOMElement> externalDeclarations = externalOverridingDeclarations != null
+								? externalOverridingDeclarations.getOrDefault(externalURI, Collections.emptyMap())
+								: Collections.emptyMap();
 						searchXSTargetAttributes(originAttr, bindingType, matchAttr, externalCollector,
 								externalDocument.getDocumentElement(), externalPrefix, externalOriginName, visitedURIs,
-								searchInExternalSchema);
+								externalDeclarations, searchInExternalSchema);
 						searched = true;
 					}
 				}
 				if (!searched && replacements != null) {
 					// The replaced components can't be checked
 					collectXSReplacingComponents(replacements, matchAttr, originName, externalPrefix, collector);
+				}
+				DOMElement identityConstraintOverride = identityConstraintOverrides != null
+						? identityConstraintOverrides.get(externalURI)
+						: null;
+				if (!searched && identityConstraintOverride != null) {
+					// The overridden declarations can't be checked: search the effective ones
+					Map<String, DOMElement> declarations = externalOverridingDeclarations.get(externalURI);
+					for (DOMNode child : identityConstraintOverride.getChildren()) {
+						String key = getComponentKey(child);
+						if (key != null) {
+							searchXSIdentityConstraints(originAttr, bindingType, matchAttr, collector,
+									declarations.get(key), externalPrefix, originName);
+						}
+					}
 				}
 			}
 		}
@@ -400,8 +477,38 @@ public class XSDUtils {
 			return (originElement.getLocalName().equals(targetElement.getLocalName()));
 		} else if (originBinding == BindingType.ELEMENT) {
 			return isXSElement(targetElement);
+		} else if (originBinding == BindingType.KEY) {
+			return isXSKey(targetElement) || isXSUnique(targetElement);
 		}
 		return false;
+	}
+
+	private static boolean isIdentityConstraintBinding(Element originElement, BindingType originBinding) {
+		return originBinding == BindingType.KEY
+				|| (originBinding == BindingType.REF && isXSIdentityConstraint(originElement));
+	}
+
+	private static void searchXSIdentityConstraints(DOMAttr originAttr, BindingType bindingType, boolean matchAttr,
+			BiConsumer<String, DOMAttr> collector, DOMElement parent, String targetNamespacePrefix,
+			String originName) {
+		if (isXSAnnotation(parent)) {
+			// The annotations can contain any XML, such as examples
+			return;
+		}
+		for (DOMNode child : parent.getChildren()) {
+			if (child.isElement()) {
+				DOMElement element = (DOMElement) child;
+				if (isXSIdentityConstraint(element)
+						&& isBounded(originAttr.getOwnerElement(), bindingType, element)) {
+					DOMAttr targetAttr = element.getAttributeNode(NAME_ATTR);
+					if (targetAttr != null && (!matchAttr || Objects.equal(originName, targetAttr.getValue()))) {
+						collector.accept(targetNamespacePrefix, targetAttr);
+					}
+				}
+				searchXSIdentityConstraints(originAttr, bindingType, matchAttr, collector, element,
+						targetNamespacePrefix, originName);
+			}
+		}
 	}
 
 	/**
@@ -511,6 +618,10 @@ public class XSDUtils {
 				cancelChecker.checkCanceled();
 			}
 			Node node = nodes.item(i);
+			if (node.getNodeType() == Node.ELEMENT_NODE && isXSAnnotation((Element) node)) {
+				// The annotations can contain any XML, such as examples
+				continue;
+			}
 			if (node.getNodeType() == Node.ELEMENT_NODE) {
 				DOMElement originElement = (DOMElement) node;
 				NamedNodeMap originAttributes = originElement.getAttributes();
@@ -584,6 +695,26 @@ public class XSDUtils {
 	 */
 	public static boolean isXSSchemaReference(Element element) {
 		return isXSInclude(element) || isXSImport(element) || isXSRedefine(element) || isXSOverride(element);
+	}
+
+	public static boolean isXSAnnotation(Element element) {
+		return element != null && "annotation".equals(element.getLocalName());
+	}
+
+	public static boolean isXSUnique(Element element) {
+		return element != null && "unique".equals(element.getLocalName());
+	}
+
+	public static boolean isXSKey(Element element) {
+		return element != null && "key".equals(element.getLocalName());
+	}
+
+	public static boolean isXSKeyref(Element element) {
+		return element != null && "keyref".equals(element.getLocalName());
+	}
+
+	public static boolean isXSIdentityConstraint(Element element) {
+		return isXSUnique(element) || isXSKey(element) || isXSKeyref(element);
 	}
 
 	public static boolean isXSTargetElement(Element element) {

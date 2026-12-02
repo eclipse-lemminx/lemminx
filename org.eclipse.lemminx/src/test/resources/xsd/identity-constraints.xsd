@@ -1,0 +1,14 @@
+<?xml version="1.1" encoding="UTF-8"?>
+<xs:schema xmlns:xs="http://www.w3.org/2001/XMLSchema">
+	<xs:element name="root">
+		<xs:key name="pk">
+			<xs:selector xpath="item" />
+			<xs:field xpath="@id" />
+		</xs:key>
+	</xs:element>
+	<xs:complexType name="itemsType">
+		<xs:sequence>
+			<xs:element name="item" />
+		</xs:sequence>
+	</xs:complexType>
+</xs:schema>
