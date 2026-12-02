@@ -22,6 +22,8 @@ import org.junit.jupiter.api.Test;
  * <ul>
  * <li>include/@schemaLocation</li>
  * <li>import/@schemaLocation</li>
+ * <li>redefine/@schemaLocation</li>
+ * <li>override/@schemaLocation</li>
  * </ul>
  *
  * Test folders are in
@@ -45,6 +47,26 @@ public class FilePathCompletionWithXSDTest extends AbstractFilePathCompletionTes
 				+ "	<xs:import schemaLocation=\"|\"/>\n"
 				+ "</xs:schema>";
 		CompletionItem[] items = getCompletionItemList(1, 28, 28, "folderA", "folderB", "folderC", "NestedA",
+				"main.xsd");
+		testCompletionFor(xml, 5, items);
+	}
+
+	@Test
+	public void redefineSchemaLocation() throws BadLocationException {
+		String xml = "<xs:schema xmlns:xs=\"http://www.w3.org/2001/XMLSchema\">\n"
+				+ "	<xs:redefine schemaLocation=\"|\"/>\n"
+				+ "</xs:schema>";
+		CompletionItem[] items = getCompletionItemList(1, 30, 30, "folderA", "folderB", "folderC", "NestedA",
+				"main.xsd");
+		testCompletionFor(xml, 5, items);
+	}
+
+	@Test
+	public void overrideSchemaLocation() throws BadLocationException {
+		String xml = "<xs:schema xmlns:xs=\"http://www.w3.org/2001/XMLSchema\">\n"
+				+ "	<xs:override schemaLocation=\"|\"/>\n"
+				+ "</xs:schema>";
+		CompletionItem[] items = getCompletionItemList(1, 30, 30, "folderA", "folderB", "folderC", "NestedA",
 				"main.xsd");
 		testCompletionFor(xml, 5, items);
 	}

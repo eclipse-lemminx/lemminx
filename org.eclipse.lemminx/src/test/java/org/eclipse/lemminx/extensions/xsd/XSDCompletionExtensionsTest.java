@@ -229,6 +229,54 @@ public class XSDCompletionExtensionsTest extends AbstractCacheBasedTest {
 				c("imp:ImportedElement", te(9, 20, 9, 20, "imp:ImportedElement"), "imp:ImportedElement"));
 	}
 
+	@Test
+	public void completionWithXSOverrideOnRef() throws BadLocationException {
+		// override-base.xsd declares 'ImportedElement' and imports ImportedSchema.xsd,
+		// which declares 'ImportedElement' in another namespace
+		String xml = "<?xml version=\"1.0\" encoding=\"utf-8\" ?>\r\n" + //
+				"<xs:schema xmlns:xs=\"http://www.w3.org/2001/XMLSchema\"\r\n" + //
+				"           xmlns:imp=\"http://import\"\r\n" + //
+				"           targetNamespace=\"http://test\"\r\n" + //
+				"           xmlns:tns=\"http://test\">\r\n" + //
+				"	<xs:override schemaLocation=\"src/test/resources/xsd/override-base.xsd\">\r\n" + //
+				"		<xs:element name=\"ImportedElement\" />\r\n" + //
+				"	</xs:override>\r\n" + //
+				"	<xs:complexType name=\"MyType\">\r\n" + //
+				"		<xs:sequence>\r\n" + //
+				"			<xs:element ref=\"|\" />\r\n" + //
+				"		</xs:sequence>\r\n" + //
+				"	</xs:complexType>\r\n" + //
+				"</xs:schema>";
+		XMLAssert.testCompletionFor(xml, null, "test.xml", 2,
+				c("tns:ImportedElement", te(10, 20, 10, 20, "tns:ImportedElement"), "tns:ImportedElement"),
+				c("imp:ImportedElement", te(10, 20, 10, 20, "imp:ImportedElement"), "imp:ImportedElement"));
+	}
+
+	@Test
+	public void completionWithXSOverrideOnChameleonSchema() throws BadLocationException {
+		// chameleon.xsd, without targetNamespace, is overridden here and included by
+		// the imported chameleon-importer.xsd
+		String xml = "<?xml version=\"1.0\" encoding=\"utf-8\" ?>\r\n" + //
+				"<xs:schema xmlns:xs=\"http://www.w3.org/2001/XMLSchema\"\r\n" + //
+				"           xmlns:ch=\"http://chameleon\"\r\n" + //
+				"           targetNamespace=\"http://test\"\r\n" + //
+				"           xmlns:tns=\"http://test\">\r\n" + //
+				"	<xs:import schemaLocation=\"src/test/resources/xsd/chameleon-importer.xsd\" namespace=\"http://chameleon\" />\r\n"
+				+ //
+				"	<xs:override schemaLocation=\"src/test/resources/xsd/chameleon.xsd\">\r\n" + //
+				"		<xs:element name=\"ChameleonElement\" />\r\n" + //
+				"	</xs:override>\r\n" + //
+				"	<xs:complexType name=\"MyType\">\r\n" + //
+				"		<xs:sequence>\r\n" + //
+				"			<xs:element ref=\"|\" />\r\n" + //
+				"		</xs:sequence>\r\n" + //
+				"	</xs:complexType>\r\n" + //
+				"</xs:schema>";
+		XMLAssert.testCompletionFor(xml, null, "test.xml", 2,
+				c("tns:ChameleonElement", te(11, 20, 11, 20, "tns:ChameleonElement"), "tns:ChameleonElement"),
+				c("ch:ChameleonElement", te(11, 20, 11, 20, "ch:ChameleonElement"), "ch:ChameleonElement"));
+	}
+
 	private void testCompletionFor(String xml, boolean enableItemDefaults, CompletionItem... expectedItems) throws BadLocationException {
 		XMLAssert.testCompletionFor(xml, null, enableItemDefaults, expectedItems);
 	}

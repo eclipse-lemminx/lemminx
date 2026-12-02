@@ -52,7 +52,7 @@ public class XSDDocumentLinkParticipant implements IDocumentLinkParticipant {
 		for (DOMNode child : root.children()) {
 			if (child.isElement() && Objects.equals(child.getPrefix(), xmlSchemaPrefix)) {
 				DOMElement xsdElement = (DOMElement) child;
-				if (XSDUtils.isXSInclude(xsdElement) || XSDUtils.isXSImport(xsdElement)) {
+				if (XSDUtils.isXSSchemaReference(xsdElement)) {
 					DOMAttr schemaLocationAttr = XSDUtils.getSchemaLocation(xsdElement);
 					if (schemaLocationAttr != null && !StringUtils.isEmpty(schemaLocationAttr.getValue())) {
 						String location = getResolvedLocation(document.getDocumentURI(), schemaLocationAttr.getValue());
