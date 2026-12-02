@@ -15,6 +15,7 @@ import static java.util.concurrent.TimeUnit.SECONDS;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
+import java.nio.file.Path;
 import java.util.concurrent.CompletableFuture;
 
 import org.eclipse.lsp4j.DidOpenTextDocumentParams;
@@ -27,6 +28,7 @@ import org.eclipse.lsp4j.launch.LSPLauncher;
 import org.eclipse.lsp4j.services.LanguageServer;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.condition.EnabledIfSystemProperty;
+import org.junit.jupiter.api.io.TempDir;
 
 /**
  * End-to-end smoke test of a LemMinX binary (e.g. the GraalVM native image)
@@ -40,17 +42,23 @@ import org.junit.jupiter.api.condition.EnabledIfSystemProperty;
 public class NativeImageSmokeTest {
 
 	@Test
-	public void smokeTest() throws Exception {
-		Process process = new ProcessBuilder(System.getProperty("lemminx.binary"))
+	public void smokeTest(@TempDir Path workDir) throws Exception {
+		// an empty cache, so that the embedded schemas must be deployed by the binary
+		Process process = new ProcessBuilder(System.getProperty("lemminx.binary"), "-Dlemminx.workdir=" + workDir)
 				.redirectError(ProcessBuilder.Redirect.INHERIT).start();
 		try {
 			CompletableFuture<PublishDiagnosticsParams> diagnostics = new CompletableFuture<>();
+			CompletableFuture<PublishDiagnosticsParams> xslDiagnostics = new CompletableFuture<>();
 			MockXMLLanguageClient client = new MockXMLLanguageClient() {
 				@Override
 				public void publishDiagnostics(PublishDiagnosticsParams params) {
 					if (params.getDiagnostics().stream()
 							.anyMatch(d -> d.getCode() != null && "ETagRequired".equals(d.getCode().get()))) {
 						diagnostics.complete(params);
+					}
+					if (params.getDiagnostics().stream().anyMatch(
+							d -> d.getCode() != null && "cvc-complex-type.2.4.a".equals(d.getCode().get()))) {
+						xslDiagnostics.complete(params);
 					}
 				}
 			};
@@ -65,6 +73,11 @@ public class NativeImageSmokeTest {
 			server.getTextDocumentService().didOpen(new DidOpenTextDocumentParams(
 					new TextDocumentItem("file:///test.xml", "xml", 1, "<root>\n  <child>\n</root>\n")));
 			diagnostics.get(60, SECONDS);
+			// the embedded XSLT schema must report the invalid <xsl:bad-element>
+			server.getTextDocumentService().didOpen(new DidOpenTextDocumentParams(new TextDocumentItem("file:///test.xsl",
+					"xsl", 1, "<xsl:stylesheet version=\"1.0\" xmlns:xsl=\"http://www.w3.org/1999/XSL/Transform\">\n"
+							+ "  <xsl:bad-element />\n</xsl:stylesheet>\n")));
+			xslDiagnostics.get(60, SECONDS);
 			server.shutdown().get(60, SECONDS);
 			server.exit();
 			assertTrue(process.waitFor(60, SECONDS), "Server did not exit");
