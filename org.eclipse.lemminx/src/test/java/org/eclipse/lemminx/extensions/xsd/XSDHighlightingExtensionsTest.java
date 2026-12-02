@@ -179,6 +179,18 @@ public class XSDHighlightingExtensionsTest extends AbstractCacheBasedTest {
 	}
 
 	@Test
+	public void highlightingOnAttributeGroupName() throws BadLocationException {
+		// highlighting on xs:attributeGroup/@name
+		String xml = "<?xml version=\"1.1\" ?>\r\n" + //
+				"<xs:schema xmlns:xs=\"http://www.w3.org/2001/XMLSchema\" defaultAttributes=\"common\">\r\n" + //
+				"	<xs:attributeGroup name=\"com|mon\">\r\n" + //
+				"		<xs:attribute name=\"id\" type=\"xs:ID\" />\r\n" + //
+				"	</xs:attributeGroup>\r\n" + //
+				"</xs:schema>";
+		testHighlightsFor(xml, hl(r(2, 25, 2, 33), Write), hl(r(1, 73, 1, 81), Read));
+	}
+
+	@Test
 	public void noHighlightOnRefWithoutValue() throws BadLocationException {
 		// highlighting on xs:simpleType/@name
 		String xml = "<?xml version=\"1.0\" ?>\r\n" + //

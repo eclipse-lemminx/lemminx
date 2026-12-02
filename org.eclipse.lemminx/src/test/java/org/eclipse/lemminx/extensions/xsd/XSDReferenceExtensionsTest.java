@@ -144,6 +144,17 @@ public class XSDReferenceExtensionsTest extends AbstractCacheBasedTest {
 		testReferencesFor(xml, l("test.xsd", r(12, 29, 12, 33)));
 	}
 
+	@Test
+	public void referenceOnAttributeGroupName() throws BadLocationException {
+		String xml = "<?xml version=\"1.1\" ?>\r\n" + //
+				"<xs:schema xmlns:xs=\"http://www.w3.org/2001/XMLSchema\" defaultAttributes=\"common\">\r\n" + //
+				"	<xs:attributeGroup name=\"com|mon\">\r\n" + //
+				"		<xs:attribute name=\"id\" type=\"xs:ID\" />\r\n" + //
+				"	</xs:attributeGroup>\r\n" + //
+				"</xs:schema>";
+		testReferencesFor(xml, l("test.xsd", r(1, 73, 1, 81)));
+	}
+
 	private void testReferencesFor(String xml, Location... expectedItems) throws BadLocationException {
 		XMLAssert.testReferencesFor(xml, "test.xsd", expectedItems);
 	}

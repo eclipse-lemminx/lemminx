@@ -67,7 +67,8 @@ public class XSDHighlightingParticipant implements IHighlightingParticipant {
 					});
 
 		} else if ("name".equals(attr.getName()) && (XSDUtils.isXSTargetElement(attr.getOwnerElement())
-				|| XSDUtils.isXSIdentityConstraint(attr.getOwnerElement()))) {
+				|| XSDUtils.isXSIdentityConstraint(attr.getOwnerElement())
+				|| XSDUtils.isXSAttributeGroup(attr.getOwnerElement()))) {
 			// It's an target attribute, highlight all origin attributes linked to this
 			// target attribute
 			DOMAttr targetAttr = attr;

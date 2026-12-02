@@ -397,6 +397,17 @@ public class XSDDefinitionExtensionsTest extends AbstractCacheBasedTest {
 	}
 
 	@Test
+	public void definitionOnDefaultAttributes() throws BadLocationException {
+		String xml = "<?xml version=\"1.1\" ?>\r\n" + //
+				"<xs:schema xmlns:xs=\"http://www.w3.org/2001/XMLSchema\" defaultAttributes=\"com|mon\">\r\n" + //
+				"	<xs:attributeGroup name=\"common\">\r\n" + //
+				"		<xs:attribute name=\"id\" type=\"xs:ID\" />\r\n" + //
+				"	</xs:attributeGroup>\r\n" + //
+				"</xs:schema>";
+		testDefinitionFor(xml, ll("test.xsd", r(1, 73, 1, 81), r(2, 25, 2, 33)));
+	}
+
+	@Test
 	public void definitionOnKeyrefRefer() throws BadLocationException {
 		String xml = "<?xml version=\"1.1\" ?>\r\n" + //
 				"<xs:schema xmlns:xs=\"http://www.w3.org/2001/XMLSchema\">\r\n" + //
