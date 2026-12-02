@@ -94,6 +94,10 @@ public class LSPErrorReporterForXML extends AbstractReferencedGrammarLSPErrorRep
 					}
 				} else {
 					XSDErrorCode xsdCode = XSDErrorCode.get(key);
+					if (xsdCode == XSDErrorCode.src_cip_2 && errorForDocument) {
+						// Reported with the location of the document, about the XSD that it references
+						return getReferencedGrammarRange(String.valueOf(arguments[0]));
+					}
 					if (xsdCode != null && !errorForDocument) {
 						// The error comes from the referenced XSD (with xsi:schemaLocation, xml-model,
 						// etc)
