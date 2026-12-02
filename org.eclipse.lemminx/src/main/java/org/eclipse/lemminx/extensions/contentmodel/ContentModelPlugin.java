@@ -161,6 +161,7 @@ public class ContentModelPlugin implements IXMLExtension {
 			updateSettings(cmSettings, saveContext);
 		} else {
 			currentValidationSettings = new XMLValidationRootSettings();
+			contentModelManager.setSchemaSettings(currentValidationSettings.getSchema());
 		}
 		if (generateCommand != null) {
 			generateCommand.updateContentModelSettings(cmSettings);
@@ -217,6 +218,7 @@ public class ContentModelPlugin implements IXMLExtension {
 			}
 		}
 		contentModelManager.setResolveExternalEntities(currentValidationSettings.isResolveExternalEntities());
+		contentModelManager.setSchemaSettings(currentValidationSettings.getSchema());
 	}
 
 	private void validateAllOpenedDocument(ISaveContext context) {

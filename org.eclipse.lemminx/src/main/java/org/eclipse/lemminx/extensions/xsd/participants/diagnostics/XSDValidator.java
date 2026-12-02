@@ -34,10 +34,13 @@ import org.apache.xerces.xni.parser.XMLInputSource;
 import org.apache.xerces.xni.parser.XMLParseException;
 import org.eclipse.lemminx.dom.DOMDocument;
 import org.eclipse.lemminx.extensions.contentmodel.model.ContentModelManager;
+import org.eclipse.lemminx.extensions.contentmodel.settings.XMLSchemaSettings;
 import org.eclipse.lemminx.extensions.contentmodel.settings.XMLValidationSettings;
 import org.eclipse.lemminx.extensions.xerces.AbstractLSPErrorReporter;
 import org.eclipse.lemminx.extensions.xerces.LSPXMLEntityManager;
 import org.eclipse.lemminx.extensions.xerces.ReferencedGrammarDiagnosticsInfo;
+import org.eclipse.lemminx.extensions.xsd.utils.XSDProcessingOptions;
+import org.eclipse.lemminx.extensions.xsd.utils.XSDVersionUtils;
 import org.eclipse.lsp4j.Diagnostic;
 import org.eclipse.lsp4j.jsonrpc.CancelChecker;
 
@@ -68,6 +71,9 @@ public class XSDValidator {
 			LSPXMLEntityManager entityManager = new LSPXMLEntityManager(reporterForXSD, null);
 			XMLGrammarPreparser grammarPreparser = new LSPXMLGrammarPreparser();
 			XMLSchemaLoader schemaLoader = createSchemaLoader(reporterForXSD, entityManager);
+			XMLSchemaSettings schemaSettings = validationSettings != null ? validationSettings.getSchema() : null;
+			XSDProcessingOptions.create(schemaSettings, () -> XSDVersionUtils.declaresXSD11(document))
+					.applyTo(schemaLoader);
 
 			grammarPreparser.registerPreparser(XMLGrammarDescription.XML_SCHEMA, schemaLoader);
 

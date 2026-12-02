@@ -17,6 +17,7 @@ import java.util.List;
 import org.apache.xerces.impl.dtd.XMLDTDDescription;
 import org.apache.xerces.xni.grammars.Grammar;
 import org.apache.xerces.xni.grammars.XMLGrammarDescription;
+import org.eclipse.lemminx.extensions.xsd.utils.XSDProcessingOptions;
 
 /**
  * Xerces grammar pool which tracks all DTD grammars which are cached for an XML
@@ -31,9 +32,21 @@ public class LSPXMLGrammarPoolWrapper extends LSPXMLGrammarPool {
 
 	private final List<Grammar> cachedGrammars;
 
+	private final XSDProcessingOptions xsdOptions;
+
 	public LSPXMLGrammarPoolWrapper(LSPXMLGrammarPool delegate) {
+		this(delegate, null);
+	}
+
+	/**
+	 * @param delegate   the grammar pool.
+	 * @param xsdOptions the options used to compile the XML Schemas, which are the
+	 *                   key of their grammars in the pool.
+	 */
+	public LSPXMLGrammarPoolWrapper(LSPXMLGrammarPool delegate, XSDProcessingOptions xsdOptions) {
 		this.delegate = delegate;
 		this.cachedGrammars = new ArrayList<>();
+		this.xsdOptions = xsdOptions;
 	}
 
 	public Grammar[] retrieveInitialGrammarSet(String grammarType) {
@@ -41,10 +54,15 @@ public class LSPXMLGrammarPoolWrapper extends LSPXMLGrammarPool {
 	}
 
 	public void cacheGrammars(String grammarType, Grammar[] grammars) {
+		cacheGrammars(grammarType, grammars, getGrammarKey(grammarType));
+	}
+
+	@Override
+	public void cacheGrammars(String grammarType, Grammar[] grammars, Object grammarKey) {
 		for (Grammar grammar : grammars) {
 			cachedGrammars.add(grammar);
 		}
-		delegate.cacheGrammars(grammarType, grammars);
+		delegate.cacheGrammars(grammarType, grammars, grammarKey);
 	}
 
 	public int hashCode() {
@@ -52,7 +70,16 @@ public class LSPXMLGrammarPoolWrapper extends LSPXMLGrammarPool {
 	}
 
 	public Grammar retrieveGrammar(XMLGrammarDescription desc) {
-		return delegate.retrieveGrammar(desc);
+		return retrieveGrammar(desc, getGrammarKey(desc.getGrammarType()));
+	}
+
+	@Override
+	public Grammar retrieveGrammar(XMLGrammarDescription desc, Object grammarKey) {
+		return delegate.retrieveGrammar(desc, grammarKey);
+	}
+
+	private Object getGrammarKey(String grammarType) {
+		return XMLGrammarDescription.XML_SCHEMA.equals(grammarType) ? xsdOptions : null;
 	}
 
 	public Grammar removeGrammar(XMLGrammarDescription desc) {

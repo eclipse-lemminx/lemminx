@@ -94,12 +94,32 @@ public class CMXSDDocument implements CMDocument, XSElementDeclHelper {
 
 	private final XSLoaderImpl xsLoader;
 
+	private final boolean xsd11;
+
 	public CMXSDDocument(XSModel model, XSLoaderImpl xsLoaderImpl) {
+		this(model, xsLoaderImpl, false);
+	}
+
+	/**
+	 * @param model        the XML Schema model.
+	 * @param xsLoaderImpl the loader of the XML Schema.
+	 * @param xsd11        true if the XML Schema has been loaded with XML Schema
+	 *                     1.1.
+	 */
+	public CMXSDDocument(XSModel model, XSLoaderImpl xsLoaderImpl, boolean xsd11) {
 		this.model = model;
 		this.xsLoader = xsLoaderImpl;
+		this.xsd11 = xsd11;
 		this.elementMappings = new HashMap<>();
 		this.refinedElementMappings = new HashMap<>();
 		this.tracker = createFilesChangedTracker(model);
+	}
+
+	/**
+	 * Returns true if the XML Schema has been loaded with XML Schema 1.1.
+	 */
+	public boolean isXSD11() {
+		return xsd11;
 	}
 
 	/**
