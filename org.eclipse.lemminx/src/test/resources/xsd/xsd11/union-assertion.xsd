@@ -1,0 +1,20 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<xs:schema xmlns:xs="http://www.w3.org/2001/XMLSchema"
+	xmlns:vc="http://www.w3.org/2007/XMLSchema-versioning" vc:minVersion="1.1">
+	<xs:simpleType name="small">
+		<xs:union>
+			<xs:simpleType>
+				<xs:restriction base="xs:integer">
+					<xs:assertion test="$value lt 10" />
+				</xs:restriction>
+			</xs:simpleType>
+		</xs:union>
+	</xs:simpleType>
+	<xs:element name="pair">
+		<xs:complexType>
+			<xs:attribute name="first" type="small" />
+			<xs:attribute name="second" type="xs:integer" />
+		</xs:complexType>
+	</xs:element>
+	<xs:element name="number" type="small" />
+</xs:schema>

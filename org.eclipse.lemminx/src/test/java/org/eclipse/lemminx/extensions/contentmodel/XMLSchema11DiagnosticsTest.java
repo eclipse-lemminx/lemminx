@@ -45,7 +45,7 @@ public class XMLSchema11DiagnosticsTest extends AbstractCacheBasedTest {
 			"	xsi:noNamespaceSchemaLocation=\"src/test/resources/xsd/xsd11/%s\"\r\n" + //
 			"	kind=\"number\">abc</value>";
 
-	private static final Diagnostic ASSERTION_FAILED = d(2, 19, 2, 19, code("cvc-assertion"));
+	private static final Diagnostic ASSERTION_FAILED = d(0, 1, 0, 6, XMLSchemaErrorCode.cvc_assertion);
 
 	// xs:assert is invalid in XML Schema 1.0
 	private static final Diagnostic ERROR_IN_SCHEMA = d(1, 31, 1, 83, (IXMLErrorCode) null);
@@ -74,8 +74,83 @@ public class XMLSchema11DiagnosticsTest extends AbstractCacheBasedTest {
 	public void assertWithVersion10() throws Exception {
 		// XML Schema 1.0 ignores a schema whose root element has vc:minVersion="1.1"
 		testDiagnosticsFor(String.format(INVALID_RANGE, "assert.xsd"), settings(SchemaVersion.v1_0, false),
-				d(2, 19, 2, 19, code("src-cip.2")), //
+				d(1, 31, 1, 72, XSDErrorCode.src_cip_2), //
 				d(0, 1, 0, 6, XMLSchemaErrorCode.cvc_elt_1_a));
+	}
+
+	@Test
+	public void assertOnElementWithEndTag() throws Exception {
+		String xml = "<range xmlns:xsi=\"http://www.w3.org/2001/XMLSchema-instance\"\r\n" + //
+				"	xsi:noNamespaceSchemaLocation=\"src/test/resources/xsd/xsd11/assert.xsd\"\r\n" + //
+				"	min=\"5\" max=\"1\"></range>";
+		testDiagnosticsFor(xml, settings(SchemaVersion.auto, false), ASSERTION_FAILED);
+	}
+
+	@Test
+	public void assertWithXMLModel() throws Exception {
+		String xml = "<?xml-model href=\"src/test/resources/xsd/xsd11/assert.xsd\"?>\r\n" + //
+				"<range min=\"5\" max=\"1\"></range>";
+		testDiagnosticsFor(xml, settings(SchemaVersion.auto, false), d(1, 1, 1, 6, XMLSchemaErrorCode.cvc_assertion));
+	}
+
+	@Test
+	public void assertionFacet() throws Exception {
+		String xml = "<code xmlns:xsi=\"http://www.w3.org/2001/XMLSchema-instance\"\r\n" + //
+				"	xsi:noNamespaceSchemaLocation=\"src/test/resources/xsd/xsd11/assertion-facet.xsd\"\r\n" + //
+				"	value=\"abcd\" />";
+		testDiagnosticsFor(xml, settings(SchemaVersion.auto, false),
+				d(2, 7, 2, 13, XMLSchemaErrorCode.cvc_assertions_valid), //
+				d(0, 1, 0, 5, XMLSchemaErrorCode.cvc_assertion));
+	}
+
+	@Test
+	public void assertionFacetOnAttribute() throws Exception {
+		// The value of the second attribute is the same, but it is valid
+		String xml = "<code xmlns:xsi=\"http://www.w3.org/2001/XMLSchema-instance\"\r\n" + //
+				"	xsi:noNamespaceSchemaLocation=\"src/test/resources/xsd/xsd11/assertion-facet.xsd\"\r\n" + //
+				"	value=\"abcd\" other=\"abcd\" />";
+		testDiagnosticsFor(xml, settings(SchemaVersion.auto, false),
+				d(2, 7, 2, 13, XMLSchemaErrorCode.cvc_assertions_valid), //
+				d(0, 1, 0, 5, XMLSchemaErrorCode.cvc_assertion));
+	}
+
+	@Test
+	public void assertionFacetOnElement() throws Exception {
+		// The namespace declaration has the same value
+		String xml = "<label xmlns:xsi=\"http://www.w3.org/2001/XMLSchema-instance\"\r\n" + //
+				"	xsi:noNamespaceSchemaLocation=\"src/test/resources/xsd/xsd11/assertion-facet.xsd\"\r\n" + //
+				"	xmlns:n=\"abcd\">abcd</label>";
+		testDiagnosticsFor(xml, settings(SchemaVersion.auto, false),
+				d(2, 16, 2, 20, XMLSchemaErrorCode.cvc_assertions_valid), //
+				d(0, 1, 0, 6, XMLSchemaErrorCode.cvc_assertion));
+	}
+
+	@Test
+	public void assertionOnUnionAttribute() throws Exception {
+		// The value of the second attribute is the same, but it is valid
+		String xml = "<pair xmlns:xsi=\"http://www.w3.org/2001/XMLSchema-instance\"\r\n" + //
+				"	xsi:noNamespaceSchemaLocation=\"src/test/resources/xsd/xsd11/union-assertion.xsd\"\r\n" + //
+				"	first=\"20\" second=\"20\" />";
+		testDiagnosticsFor(xml, settings(SchemaVersion.auto, false),
+				d(2, 7, 2, 11, XMLSchemaErrorCode.cvc_assertions_valid_union_attr), //
+				// cvc-datatype-valid.1.2.3 doesn't tell the attribute, so it is selected by
+				// value
+				d(2, 19, 2, 23, XMLSchemaErrorCode.cvc_datatype_valid_1_2_3), //
+				d(2, 7, 2, 11, XMLSchemaErrorCode.cvc_attribute_3));
+	}
+
+	@Test
+	public void assertionOnUnionElement() throws Exception {
+		// The namespace declaration has the same value
+		String xml = "<number xmlns:xsi=\"http://www.w3.org/2001/XMLSchema-instance\"\r\n" + //
+				"	xsi:noNamespaceSchemaLocation=\"src/test/resources/xsd/xsd11/union-assertion.xsd\"\r\n" + //
+				"	xmlns:n=\"20\">20</number>";
+		testDiagnosticsFor(xml, settings(SchemaVersion.auto, false),
+				d(2, 14, 2, 16, XMLSchemaErrorCode.cvc_assertions_valid_union_elem), //
+				// cvc-datatype-valid.1.2.3 doesn't tell the element, so it is selected by
+				// value
+				d(2, 9, 2, 13, XMLSchemaErrorCode.cvc_datatype_valid_1_2_3), //
+				d(2, 14, 2, 16, XMLSchemaErrorCode.cvc_type_3_1_3));
 	}
 
 	@Test
@@ -96,15 +171,22 @@ public class XMLSchema11DiagnosticsTest extends AbstractCacheBasedTest {
 		// See https://github.com/redhat-developer/vscode-xml/issues/783
 		// See https://github.com/redhat-developer/vscode-xml/issues/1092
 		testDiagnosticsFor(String.format(INVALID_NUMBER, "alternative.xsd"), settings(SchemaVersion.auto, false),
-				d(2, 15, 2, 18, code("cvc-pattern-valid")), //
+				d(2, 15, 2, 18, XMLSchemaErrorCode.cvc_pattern_valid), //
 				d(0, 1, 0, 6, XMLSchemaErrorCode.cvc_complex_type_2_2));
+	}
+
+	@Test
+	public void typeAlternativeWithXPathSubset() throws Exception {
+		testDiagnosticsFor(String.format(INVALID_NUMBER, "alternative-full-xpath.xsd"),
+				settings(SchemaVersion.auto, false), //
+				d(1, 31, 1, 88, (IXMLErrorCode) null));
 	}
 
 	@Test
 	public void typeAlternativeWithFullXPath() throws Exception {
 		testDiagnosticsFor(String.format(INVALID_NUMBER, "alternative-full-xpath.xsd"),
 				settings(SchemaVersion.auto, true), //
-				d(2, 15, 2, 18, code("cvc-pattern-valid")), //
+				d(2, 15, 2, 18, XMLSchemaErrorCode.cvc_pattern_valid), //
 				d(0, 1, 0, 6, XMLSchemaErrorCode.cvc_complex_type_2_2));
 	}
 
@@ -180,6 +262,12 @@ public class XMLSchema11DiagnosticsTest extends AbstractCacheBasedTest {
 	}
 
 	@Test
+	public void xsdWithVersion10() throws Exception {
+		testXSDDiagnosticsFor(readXSD("assert.xsd"), settings(SchemaVersion.v1_0, false),
+				d(1, 1, 1, 10, XSDErrorCode.src_cip_2));
+	}
+
+	@Test
 	public void xsdWithVersion11() throws Exception {
 		testXSDDiagnosticsFor(readXSD("assert-without-vc.xsd"), settings(SchemaVersion.v1_1, false));
 	}
@@ -187,7 +275,20 @@ public class XMLSchema11DiagnosticsTest extends AbstractCacheBasedTest {
 	@Test
 	public void xsdTypeAlternativeWithXPathSubset() throws Exception {
 		testXSDDiagnosticsFor(readXSD("alternative-full-xpath.xsd"), settings(SchemaVersion.auto, false),
-				d(18, 71, 18, 71, code("c-cta-xpath")));
+				d(18, 23, 18, 50, XSDErrorCode.c_cta_xpath));
+	}
+
+	@Test
+	public void xsdTypeAlternativeWithoutTestNotLast() throws Exception {
+		String xsd = "<xs:schema xmlns:xs=\"http://www.w3.org/2001/XMLSchema\"\r\n" + //
+				"	xmlns:vc=\"http://www.w3.org/2007/XMLSchema-versioning\" vc:minVersion=\"1.1\">\r\n" + //
+				"	<xs:element name=\"value\">\r\n" + //
+				"		<xs:alternative type=\"xs:string\" />\r\n" + //
+				"		<xs:alternative test=\"@kind = 'number'\" type=\"xs:integer\" />\r\n" + //
+				"	</xs:element>\r\n" + //
+				"</xs:schema>";
+		testXSDDiagnosticsFor(xsd, settings(SchemaVersion.auto, false),
+				d(2, 2, 2, 12, XSDErrorCode.src_element_5));
 	}
 
 	@Test
@@ -216,9 +317,5 @@ public class XMLSchema11DiagnosticsTest extends AbstractCacheBasedTest {
 
 	private static void testXSDDiagnosticsFor(String xsd, ContentModelSettings settings, Diagnostic... expected) {
 		XMLAssert.testDiagnosticsFor(xsd, null, null, "test.xsd", true, settings, expected);
-	}
-
-	private static IXMLErrorCode code(String code) {
-		return () -> code;
 	}
 }
