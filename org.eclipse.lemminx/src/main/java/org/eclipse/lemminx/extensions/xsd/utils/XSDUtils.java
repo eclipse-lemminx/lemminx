@@ -15,6 +15,7 @@ import java.util.ArrayList;
 import java.util.Collections;
 import java.util.HashMap;
 import java.util.HashSet;
+import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
@@ -194,12 +195,17 @@ public class XSDUtils {
 			String originName, Set<String> visitedURIs, boolean searchInExternalSchema) {
 		DOMDocument document = documentElement.getOwnerDocument();
 		String documentURI = document.getDocumentURI();
-		if (visitedURIs.contains(documentURI)) {
+		// A chameleon XML Schema (without targetNamespace) must be searched in each
+		// namespace which includes it
+		if (!visitedURIs.add(documentURI + ' ' + targetNamespacePrefix)) {
 			return;
 		}
-		visitedURIs.add(documentURI);
-		// Map of schemaLocation -> namespace prefix for external schemas (xs:include / xs:import)
+		// Map of schemaLocation -> namespace prefix for external schemas (xs:include /
+		// xs:redefine / xs:override / xs:import)
 		Map<String, String> externalSchemas = null;
+		// Map of schemaLocation -> components declared by xs:redefine / xs:override,
+		// by component key
+		Map<String, Map<String, DOMAttr>> replacingComponents = null;
 		NodeList children = documentElement.getChildNodes();
 		for (int i = 0; i < children.getLength(); i++) {
 			Node node = children.item(i);
@@ -211,15 +217,6 @@ public class XSDUtils {
 					DOMAttr targetAttr = (DOMAttr) targetElement.getAttributeNode("name");
 					if (targetAttr != null && (!matchAttr || Objects.equal(originName, targetAttr.getValue()))) {
 						collector.accept(targetNamespacePrefix, targetAttr);
-					}
-				} else if (isXSInclude(targetElement)) {
-					// xs:include shares the same targetNamespace, keep the current prefix
-					String schemaLocation = targetElement.getAttribute(SCHEMA_LOCATION_ATTR);
-					if (schemaLocation != null) {
-						if (externalSchemas == null) {
-							externalSchemas = new HashMap<>();
-						}
-						externalSchemas.put(schemaLocation, targetNamespacePrefix);
 					}
 				} else if (isXSImport(targetElement)) {
 					// xs:import has a different namespace; resolve the xmlns prefix
@@ -237,6 +234,32 @@ public class XSDUtils {
 						}
 						externalSchemas.put(schemaLocation, importPrefix);
 					}
+				} else if (isXSSchemaReference(targetElement)) {
+					// xs:include, xs:redefine and xs:override (xs:import is handled above)
+					// share the same targetNamespace, keep the current prefix
+					String schemaLocation = targetElement.getAttribute(SCHEMA_LOCATION_ATTR);
+					if (schemaLocation != null) {
+						if (externalSchemas == null) {
+							externalSchemas = new HashMap<>();
+						}
+						externalSchemas.put(schemaLocation, targetNamespacePrefix);
+					}
+					if (isXSRedefine(targetElement) || isXSOverride(targetElement)) {
+						Map<String, DOMAttr> replacements = getXSReplacingComponents(originAttr, bindingType,
+								(DOMElement) targetElement);
+						if (!replacements.isEmpty()) {
+							if (searchInExternalSchema && schemaLocation != null) {
+								// Collected when the search finds the components they replace
+								if (replacingComponents == null) {
+									replacingComponents = new HashMap<>();
+								}
+								replacingComponents.put(schemaLocation, replacements);
+							} else {
+								collectXSReplacingComponents(replacements, matchAttr, originName, targetNamespacePrefix,
+										collector);
+							}
+						}
+					}
 				}
 			}
 		}
@@ -247,21 +270,109 @@ public class XSDUtils {
 				String externalURI = entry.getKey();
 				String externalPrefix = entry.getValue();
 				String resourceURI = resolverExtensionManager.resolve(documentURI, null, externalURI);
+				Map<String, DOMAttr> replacements = replacingComponents != null ? replacingComponents.get(externalURI)
+						: null;
+				boolean searched = false;
 				if (URIUtils.isFileResource(resourceURI)) {
 					DOMDocument externalDocument = DOMUtils.loadDocument(resourceURI,
 							document.getResolverExtensionManager());
-					if (externalDocument != null) {
+					if (externalDocument != null && externalDocument.getDocumentElement() != null) {
 						// Recompute originName for definition/highlighting (matchAttr=true),
 						// because the prefix in the typed value must match this schema's prefix
 						String externalOriginName = originName;
 						if (matchAttr) {
 							externalOriginName = getOriginName(originAttr.getValue(), externalPrefix);
 						}
-						searchXSTargetAttributes(originAttr, bindingType, matchAttr, collector,
+						BiConsumer<String, DOMAttr> externalCollector = replacements != null
+								? createReplacingCollector(collector, replacements, externalPrefix)
+								: collector;
+						searchXSTargetAttributes(originAttr, bindingType, matchAttr, externalCollector,
 								externalDocument.getDocumentElement(), externalPrefix, externalOriginName, visitedURIs,
 								searchInExternalSchema);
+						searched = true;
 					}
 				}
+				if (!searched && replacements != null) {
+					// The replaced components can't be checked
+					collectXSReplacingComponents(replacements, matchAttr, originName, externalPrefix, collector);
+				}
+			}
+		}
+	}
+
+	private static String getComponentKey(Node node) {
+		if (node.getNodeType() != Node.ELEMENT_NODE) {
+			return null;
+		}
+		Element element = (Element) node;
+		String name = element.getAttribute("name");
+		return name == null || name.isEmpty() ? null : element.getLocalName() + ' ' + name;
+	}
+
+	/**
+	 * Returns the components declared in the given xs:redefine or xs:override
+	 * element which are bound to the origin attribute, by component key.
+	 */
+	private static Map<String, DOMAttr> getXSReplacingComponents(DOMAttr originAttr, BindingType bindingType,
+			DOMElement parent) {
+		Map<String, DOMAttr> replacements = new LinkedHashMap<>();
+		for (DOMNode child : parent.getChildren()) {
+			if (child.isElement() && isBounded(originAttr.getOwnerElement(), bindingType, (DOMElement) child)) {
+				DOMElement component = (DOMElement) child;
+				if (isXSRedefine(parent) && isRedefinitionSelfReference(originAttr, component)) {
+					// A redefinition references the component it redefines
+					continue;
+				}
+				String key = getComponentKey(component);
+				if (key != null) {
+					replacements.put(key, component.getAttributeNode(NAME_ATTR));
+				}
+			}
+		}
+		return replacements;
+	}
+
+	private static boolean isRedefinitionSelfReference(DOMAttr originAttr, DOMElement component) {
+		if (originAttr.getOwnerDocument() != component.getOwnerDocument()
+				|| originAttr.getStart() < component.getStart() || component.getEnd() < originAttr.getEnd()) {
+			return false;
+		}
+		if (isXSComplexType(component) || isXSSimpleType(component)) {
+			// The base of the derivation: xs:simpleType/xs:restriction or
+			// xs:complexType/xs:simpleContent|xs:complexContent/xs:restriction|xs:extension
+			DOMElement parent = originAttr.getOwnerElement().getParentElement();
+			return "base".equals(originAttr.getName())
+					&& (parent == component || (parent != null && parent.getParentElement() == component));
+		}
+		// The xs:group or xs:attributeGroup with the same name inside xs:group or
+		// xs:attributeGroup
+		return "ref".equals(originAttr.getName());
+	}
+
+	/**
+	 * Returns a collector which collects the components declared by xs:redefine or
+	 * xs:override instead of the ones they replace.
+	 */
+	private static BiConsumer<String, DOMAttr> createReplacingCollector(BiConsumer<String, DOMAttr> collector,
+			Map<String, DOMAttr> replacements, String prefix) {
+		Set<String> collectedKeys = new HashSet<>();
+		return (targetPrefix, targetAttr) -> {
+			// The components of the imported XML Schemas have another prefix
+			String key = Objects.equal(prefix, targetPrefix) ? getComponentKey(targetAttr.getOwnerElement()) : null;
+			DOMAttr replacement = key != null ? replacements.get(key) : null;
+			if (replacement == null) {
+				collector.accept(targetPrefix, targetAttr);
+			} else if (collectedKeys.add(key)) {
+				collector.accept(targetPrefix, replacement);
+			}
+		};
+	}
+
+	private static void collectXSReplacingComponents(Map<String, DOMAttr> replacements, boolean matchAttr,
+			String originName, String prefix, BiConsumer<String, DOMAttr> collector) {
+		for (DOMAttr targetAttr : replacements.values()) {
+			if (!matchAttr || Objects.equal(originName, targetAttr.getValue())) {
+				collector.accept(prefix, targetAttr);
 			}
 		}
 	}
@@ -455,6 +566,26 @@ public class XSDUtils {
 		return element != null && "import".equals(element.getLocalName());
 	}
 
+	public static boolean isXSRedefine(Element element) {
+		return element != null && "redefine".equals(element.getLocalName());
+	}
+
+	public static boolean isXSOverride(Element element) {
+		return element != null && "override".equals(element.getLocalName());
+	}
+
+	/**
+	 * Returns true if the given element references another XML Schema with its
+	 * schemaLocation attribute (xs:include, xs:import, xs:redefine, xs:override)
+	 * and false otherwise.
+	 *
+	 * @param element the element.
+	 * @return true if the given element references another XML Schema.
+	 */
+	public static boolean isXSSchemaReference(Element element) {
+		return isXSInclude(element) || isXSImport(element) || isXSRedefine(element) || isXSOverride(element);
+	}
+
 	public static boolean isXSTargetElement(Element element) {
 		return isXSComplexType(element) || isXSSimpleType(element) || isXSElement(element) || isXSGroup(element);
 	}
@@ -509,22 +640,22 @@ public class XSDUtils {
 	}
 
 	public static DOMAttr getSchemaLocation(DOMElement element) {
-		if (!(isXSInclude(element) || isXSImport(element))) {
+		if (!isXSSchemaReference(element)) {
 			return null;
 		}
 		return element.getAttributeNode(SCHEMA_LOCATION_ATTR);
 	}
 
 	/**
-	 * Returns the xsd:import/@schemaLocation or xsd:include/@schemaLocation
-	 * declared in the given <code>document</code> by the given
+	 * Returns the schemaLocation attribute of xs:include, xs:import, xs:redefine or
+	 * xs:override declared in the given <code>document</code> by the given
 	 * <code>grammarURI</code> and null otherwise.
-	 * 
+	 *
 	 * @param document   the XSD document
 	 * @param grammarURI the grammar URI to retreive.
-	 * @return the xsd:import/@schemaLocation or xsd:include/@schemaLocation
-	 *         declared in the given <code>document</code> by the given
-	 *         <code>grammarURI</code> and null otherwise
+	 * @return the schemaLocation attribute of xs:include, xs:import, xs:redefine
+	 *         or xs:override declared in the given <code>document</code> by the
+	 *         given <code>grammarURI</code> and null otherwise
 	 */
 	public static DOMAttr findSchemaLocationAttrByURI(DOMDocument document, String grammarURI) {
 		DOMElement documentElement = document.getDocumentElement();
@@ -532,7 +663,7 @@ public class XSDUtils {
 			for (DOMNode child : documentElement.children()) {
 				if (child.isElement()) {
 					DOMElement xsdElement = (DOMElement) child;
-					if (XSDUtils.isXSInclude(xsdElement) || XSDUtils.isXSImport(xsdElement)) {
+					if (XSDUtils.isXSSchemaReference(xsdElement)) {
 						DOMAttr schemaLocationAttr = XSDUtils.getSchemaLocation(xsdElement);
 						if (schemaLocationAttr != null) {
 							String attrValue = schemaLocationAttr.getValue();

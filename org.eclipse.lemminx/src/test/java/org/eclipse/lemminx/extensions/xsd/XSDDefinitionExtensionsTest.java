@@ -246,6 +246,156 @@ public class XSDDefinitionExtensionsTest extends AbstractCacheBasedTest {
 		testDefinitionFor(xml, ll(importedPath, r(8, 19, 8, 40), r(11, 18, 11, 35)));
 	}
 
+	@Test
+	public void definitionWithXSRedefine() throws BadLocationException {
+		String xml = "<?xml version=\"1.0\" encoding=\"utf-8\" ?>\r\n" + //
+				"<xs:schema id=\"tns\" xmlns:xs=\"http://www.w3.org/2001/XMLSchema\" elementFormDefault=\"qualified\" attributeFormDefault=\"unqualified\">\r\n"
+				+ //
+				"	<xs:redefine schemaLocation=\"src/test/resources/xsd/SchemaB.xsd\" />\r\n" + //
+				"  \r\n" + //
+				"	<xs:complexType name=\"Bar\">\r\n" + //
+				"		<xs:sequence>\r\n" + //
+				"			<xs:element ref=\"TypeFr|omB\" />\r\n" + //
+				"		</xs:sequence>\r\n" + //
+				"	</xs:complexType>";
+		String schemaBPath = getSchemaURI("src/test/resources/xsd/SchemaB.xsd");
+		testDefinitionFor(xml, ll(schemaBPath, r(6, 19, 6, 30), r(4, 18, 4, 29)));
+	}
+
+	@Test
+	public void definitionWithXSOverride() throws BadLocationException {
+		String xml = "<?xml version=\"1.0\" encoding=\"utf-8\" ?>\r\n" + //
+				"<xs:schema id=\"tns\" xmlns:xs=\"http://www.w3.org/2001/XMLSchema\" elementFormDefault=\"qualified\" attributeFormDefault=\"unqualified\">\r\n"
+				+ //
+				"	<xs:override schemaLocation=\"src/test/resources/xsd/SchemaB.xsd\" />\r\n" + //
+				"  \r\n" + //
+				"	<xs:complexType name=\"Bar\">\r\n" + //
+				"		<xs:sequence>\r\n" + //
+				"			<xs:element ref=\"TypeFr|omB\" />\r\n" + //
+				"		</xs:sequence>\r\n" + //
+				"	</xs:complexType>";
+		String schemaBPath = getSchemaURI("src/test/resources/xsd/SchemaB.xsd");
+		testDefinitionFor(xml, ll(schemaBPath, r(6, 19, 6, 30), r(4, 18, 4, 29)));
+	}
+
+	@Test
+	public void definitionWithXSRedefineOnRedefinedType() throws BadLocationException {
+		String xml = "<?xml version=\"1.0\" encoding=\"utf-8\" ?>\r\n" + //
+				"<xs:schema xmlns:xs=\"http://www.w3.org/2001/XMLSchema\">\r\n" + //
+				"	<xs:redefine schemaLocation=\"src/test/resources/xsd/extendedComplexType.xsd\">\r\n" + //
+				"		<xs:complexType name=\"baseType\">\r\n" + //
+				"			<xs:complexContent>\r\n" + //
+				"				<xs:extension base=\"baseType\" />\r\n" + //
+				"			</xs:complexContent>\r\n" + //
+				"		</xs:complexType>\r\n" + //
+				"	</xs:redefine>\r\n" + //
+				"	<xs:element name=\"elt\" type=\"base|Type\" />\r\n" + //
+				"</xs:schema>";
+		testDefinitionFor(xml, ll("test.xsd", r(9, 29, 9, 39), r(3, 23, 3, 33)));
+	}
+
+	@Test
+	public void definitionWithXSRedefineOnSelfReference() throws BadLocationException {
+		String xml = "<?xml version=\"1.0\" encoding=\"utf-8\" ?>\r\n" + //
+				"<xs:schema xmlns:xs=\"http://www.w3.org/2001/XMLSchema\">\r\n" + //
+				"	<xs:redefine schemaLocation=\"src/test/resources/xsd/extendedComplexType.xsd\">\r\n" + //
+				"		<xs:complexType name=\"baseType\">\r\n" + //
+				"			<xs:complexContent>\r\n" + //
+				"				<xs:extension base=\"base|Type\" />\r\n" + //
+				"			</xs:complexContent>\r\n" + //
+				"		</xs:complexType>\r\n" + //
+				"	</xs:redefine>\r\n" + //
+				"</xs:schema>";
+		String schemaPath = getSchemaURI("src/test/resources/xsd/extendedComplexType.xsd");
+		testDefinitionFor(xml, ll(schemaPath, r(5, 23, 5, 33), r(2, 25, 2, 35)));
+	}
+
+	@Test
+	public void definitionWithXSRedefineOnNestedReference() throws BadLocationException {
+		String xml = "<?xml version=\"1.0\" encoding=\"utf-8\" ?>\r\n" + //
+				"<xs:schema xmlns:xs=\"http://www.w3.org/2001/XMLSchema\">\r\n" + //
+				"	<xs:redefine schemaLocation=\"src/test/resources/xsd/extendedComplexType.xsd\">\r\n" + //
+				"		<xs:complexType name=\"baseType\">\r\n" + //
+				"			<xs:complexContent>\r\n" + //
+				"				<xs:extension base=\"baseType\">\r\n" + //
+				"					<xs:sequence>\r\n" + //
+				"						<xs:element name=\"child\" type=\"base|Type\" />\r\n" + //
+				"					</xs:sequence>\r\n" + //
+				"				</xs:extension>\r\n" + //
+				"			</xs:complexContent>\r\n" + //
+				"		</xs:complexType>\r\n" + //
+				"	</xs:redefine>\r\n" + //
+				"</xs:schema>";
+		testDefinitionFor(xml, ll("test.xsd", r(7, 36, 7, 46), r(3, 23, 3, 33)));
+	}
+
+	@Test
+	public void definitionWithXSOverrideOnOverriddenElement() throws BadLocationException {
+		String xml = "<?xml version=\"1.0\" encoding=\"utf-8\" ?>\r\n" + //
+				"<xs:schema xmlns:xs=\"http://www.w3.org/2001/XMLSchema\">\r\n" + //
+				"	<xs:override schemaLocation=\"src/test/resources/xsd/SchemaB.xsd\">\r\n" + //
+				"		<xs:element name=\"TypeFromB\" />\r\n" + //
+				"	</xs:override>\r\n" + //
+				"	<xs:complexType name=\"Bar\">\r\n" + //
+				"		<xs:sequence>\r\n" + //
+				"			<xs:element ref=\"TypeFr|omB\" />\r\n" + //
+				"		</xs:sequence>\r\n" + //
+				"	</xs:complexType>\r\n" + //
+				"</xs:schema>";
+		testDefinitionFor(xml, ll("test.xsd", r(7, 19, 7, 30), r(3, 19, 3, 30)));
+	}
+
+	@Test
+	public void definitionWithXSOverrideWithoutOverriddenElement() throws BadLocationException {
+		// SchemaB.xsd doesn't declare 'Other': xs:override ignores its declaration
+		String xml = "<?xml version=\"1.0\" encoding=\"utf-8\" ?>\r\n" + //
+				"<xs:schema xmlns:xs=\"http://www.w3.org/2001/XMLSchema\">\r\n" + //
+				"	<xs:override schemaLocation=\"src/test/resources/xsd/SchemaB.xsd\">\r\n" + //
+				"		<xs:element name=\"Other\" />\r\n" + //
+				"	</xs:override>\r\n" + //
+				"	<xs:element name=\"Other\" />\r\n" + //
+				"	<xs:complexType name=\"Bar\">\r\n" + //
+				"		<xs:sequence>\r\n" + //
+				"			<xs:element ref=\"Oth|er\" />\r\n" + //
+				"		</xs:sequence>\r\n" + //
+				"	</xs:complexType>\r\n" + //
+				"</xs:schema>";
+		testDefinitionFor(xml, ll("test.xsd", r(8, 19, 8, 26), r(5, 18, 5, 25)));
+	}
+
+	@Test
+	public void definitionWithXSOverrideOfAnotherKind() throws BadLocationException {
+		// xs:override doesn't replace the xs:complexType of extendedComplexType.xsd with a xs:simpleType
+		String xml = "<?xml version=\"1.0\" encoding=\"utf-8\" ?>\r\n" + //
+				"<xs:schema xmlns:xs=\"http://www.w3.org/2001/XMLSchema\">\r\n" + //
+				"	<xs:override schemaLocation=\"src/test/resources/xsd/extendedComplexType.xsd\">\r\n" + //
+				"		<xs:simpleType name=\"baseType\">\r\n" + //
+				"			<xs:restriction base=\"xs:string\" />\r\n" + //
+				"		</xs:simpleType>\r\n" + //
+				"	</xs:override>\r\n" + //
+				"	<xs:element name=\"elt\" type=\"base|Type\" />\r\n" + //
+				"</xs:schema>";
+		String extendedComplexTypePath = getSchemaURI("src/test/resources/xsd/extendedComplexType.xsd");
+		testDefinitionFor(xml, ll(extendedComplexTypePath, r(7, 29, 7, 39), r(2, 25, 2, 35)));
+	}
+
+	@Test
+	public void definitionWithXSOverrideOfSchemaWithoutRoot() throws BadLocationException {
+		// empty.xsd has no root element: the overridden declarations can't be checked
+		String xml = "<?xml version=\"1.0\" encoding=\"utf-8\" ?>\r\n" + //
+				"<xs:schema xmlns:xs=\"http://www.w3.org/2001/XMLSchema\">\r\n" + //
+				"	<xs:override schemaLocation=\"src/test/resources/xsd/empty.xsd\">\r\n" + //
+				"		<xs:element name=\"Other\" />\r\n" + //
+				"	</xs:override>\r\n" + //
+				"	<xs:complexType name=\"Bar\">\r\n" + //
+				"		<xs:sequence>\r\n" + //
+				"			<xs:element ref=\"Oth|er\" />\r\n" + //
+				"		</xs:sequence>\r\n" + //
+				"	</xs:complexType>\r\n" + //
+				"</xs:schema>";
+		testDefinitionFor(xml, ll("test.xsd", r(7, 19, 7, 26), r(3, 19, 3, 26)));
+	}
+
 	private static String getSchemaURI(String path) {
 		return Paths.get(path).toUri().toString();
 	}

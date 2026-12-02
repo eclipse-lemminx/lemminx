@@ -30,6 +30,8 @@ import org.eclipse.lemminx.utils.DOMUtils;
  * <ul>
  * <li>include/@schemaLocation</li>
  * <li>import/@schemaLocation</li>
+ * <li>redefine/@schemaLocation</li>
+ * <li>override/@schemaLocation</li>
  * </ul>
  */
 public class XSDFilePathSupportParticipant implements IFilePathSupportParticipant {
@@ -50,7 +52,9 @@ public class XSDFilePathSupportParticipant implements IFilePathSupportParticipan
 
 	static {
 		XSD_FILE_PATH_EXPRESSIONS = Arrays.asList(new XSDFilePathExpression("include/@schemaLocation"),
-				new XSDFilePathExpression("import/@schemaLocation"));
+				new XSDFilePathExpression("import/@schemaLocation"),
+				new XSDFilePathExpression("redefine/@schemaLocation"),
+				new XSDFilePathExpression("override/@schemaLocation"));
 	}
 
 	@Override

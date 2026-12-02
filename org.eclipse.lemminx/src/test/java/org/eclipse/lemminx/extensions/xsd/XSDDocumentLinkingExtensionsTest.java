@@ -182,4 +182,22 @@ public class XSDDocumentLinkingExtensionsTest extends AbstractCacheBasedTest {
 				dl(r(2, 32, 2, 42), "src/test/resources/xsd/choice.xsd"));
 	}
 
+	@Test
+	public void xsRedefine() throws BadLocationException {
+		String xml = "<xs:schema xmlns:xs=\"http://www.w3.org/2001/XMLSchema\">\n" + //
+				"    <xs:redefine schemaLocation=\"choice.xsd\"></xs:redefine>\n" + //
+				"</xs:schema>";
+		XMLAssert.testDocumentLinkFor(xml, "src/test/resources/xsd/unnamed-integer.xsd",
+				dl(r(1, 33, 1, 43), "src/test/resources/xsd/choice.xsd"));
+	}
+
+	@Test
+	public void xsOverride() throws BadLocationException {
+		String xml = "<xs:schema xmlns:xs=\"http://www.w3.org/2001/XMLSchema\">\n" + //
+				"    <xs:override schemaLocation=\"choice.xsd\"></xs:override>\n" + //
+				"</xs:schema>";
+		XMLAssert.testDocumentLinkFor(xml, "src/test/resources/xsd/unnamed-integer.xsd",
+				dl(r(1, 33, 1, 43), "src/test/resources/xsd/choice.xsd"));
+	}
+
 }
