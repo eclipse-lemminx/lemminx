@@ -396,6 +396,176 @@ public class XSDDefinitionExtensionsTest extends AbstractCacheBasedTest {
 		testDefinitionFor(xml, ll("test.xsd", r(7, 19, 7, 26), r(3, 19, 3, 26)));
 	}
 
+	@Test
+	public void definitionOnKeyrefRefer() throws BadLocationException {
+		String xml = "<?xml version=\"1.1\" ?>\r\n" + //
+				"<xs:schema xmlns:xs=\"http://www.w3.org/2001/XMLSchema\">\r\n" + //
+				"	<xs:element name=\"root\">\r\n" + //
+				"		<xs:key name=\"pk\">\r\n" + //
+				"			<xs:selector xpath=\"item\" />\r\n" + //
+				"			<xs:field xpath=\"@id\" />\r\n" + //
+				"		</xs:key>\r\n" + //
+				"		<xs:keyref name=\"fk\" refer=\"p|k\">\r\n" + //
+				"			<xs:selector xpath=\"ref\" />\r\n" + //
+				"			<xs:field xpath=\"@id\" />\r\n" + //
+				"		</xs:keyref>\r\n" + //
+				"	</xs:element>\r\n" + //
+				"</xs:schema>";
+		testDefinitionFor(xml, ll("test.xsd", r(7, 29, 7, 33), r(3, 15, 3, 19)));
+	}
+
+	@Test
+	public void definitionOnKeyrefReferWithAnnotation() throws BadLocationException {
+		String xml = "<?xml version=\"1.1\" ?>\r\n" + //
+				"<xs:schema xmlns:xs=\"http://www.w3.org/2001/XMLSchema\">\r\n" + //
+				"	<xs:element name=\"root\">\r\n" + //
+				"		<xs:annotation>\r\n" + //
+				"			<xs:documentation>\r\n" + //
+				"				<xs:key name=\"pk\" />\r\n" + //
+				"			</xs:documentation>\r\n" + //
+				"		</xs:annotation>\r\n" + //
+				"		<xs:key name=\"pk\">\r\n" + //
+				"			<xs:selector xpath=\"item\" />\r\n" + //
+				"			<xs:field xpath=\"@id\" />\r\n" + //
+				"		</xs:key>\r\n" + //
+				"		<xs:keyref name=\"fk\" refer=\"p|k\">\r\n" + //
+				"			<xs:selector xpath=\"ref\" />\r\n" + //
+				"			<xs:field xpath=\"@id\" />\r\n" + //
+				"		</xs:keyref>\r\n" + //
+				"	</xs:element>\r\n" + //
+				"</xs:schema>";
+		testDefinitionFor(xml, ll("test.xsd", r(12, 29, 12, 33), r(8, 15, 8, 19)));
+	}
+
+	@Test
+	public void definitionOnKeyrefReferWithXSOverride() throws BadLocationException {
+		// The key of identity-constraints.xsd is replaced by the overriding declaration
+		String xml = "<?xml version=\"1.1\" ?>\r\n" + //
+				"<xs:schema xmlns:xs=\"http://www.w3.org/2001/XMLSchema\">\r\n" + //
+				"	<xs:override schemaLocation=\"src/test/resources/xsd/identity-constraints.xsd\">\r\n" + //
+				"		<xs:element name=\"root\">\r\n" + //
+				"			<xs:key name=\"pk\">\r\n" + //
+				"				<xs:selector xpath=\"item\" />\r\n" + //
+				"				<xs:field xpath=\"@id\" />\r\n" + //
+				"			</xs:key>\r\n" + //
+				"			<xs:keyref name=\"fk\" refer=\"p|k\">\r\n" + //
+				"				<xs:selector xpath=\"ref\" />\r\n" + //
+				"				<xs:field xpath=\"@id\" />\r\n" + //
+				"			</xs:keyref>\r\n" + //
+				"		</xs:element>\r\n" + //
+				"	</xs:override>\r\n" + //
+				"</xs:schema>";
+		testDefinitionFor(xml, ll("test.xsd", r(8, 30, 8, 34), r(4, 16, 4, 20)));
+	}
+
+	@Test
+	public void definitionOnKeyrefReferWithXSOverrideWithoutOverriddenElement() throws BadLocationException {
+		// SchemaB.xsd doesn't declare 'Other': xs:override ignores its declaration
+		String xml = "<?xml version=\"1.1\" ?>\r\n" + //
+				"<xs:schema xmlns:xs=\"http://www.w3.org/2001/XMLSchema\">\r\n" + //
+				"	<xs:override schemaLocation=\"src/test/resources/xsd/SchemaB.xsd\">\r\n" + //
+				"		<xs:element name=\"Other\">\r\n" + //
+				"			<xs:key name=\"pk\">\r\n" + //
+				"				<xs:selector xpath=\"item\" />\r\n" + //
+				"				<xs:field xpath=\"@id\" />\r\n" + //
+				"			</xs:key>\r\n" + //
+				"		</xs:element>\r\n" + //
+				"	</xs:override>\r\n" + //
+				"	<xs:element name=\"root\">\r\n" + //
+				"		<xs:key name=\"pk\">\r\n" + //
+				"			<xs:selector xpath=\"item\" />\r\n" + //
+				"			<xs:field xpath=\"@id\" />\r\n" + //
+				"		</xs:key>\r\n" + //
+				"		<xs:keyref name=\"fk\" refer=\"p|k\">\r\n" + //
+				"			<xs:selector xpath=\"ref\" />\r\n" + //
+				"			<xs:field xpath=\"@id\" />\r\n" + //
+				"		</xs:keyref>\r\n" + //
+				"	</xs:element>\r\n" + //
+				"</xs:schema>";
+		testDefinitionFor(xml, ll("test.xsd", r(15, 29, 15, 33), r(11, 15, 11, 19)));
+	}
+
+	@Test
+	public void definitionOnKeyrefReferWithXSOverrideOfXSRedefine() throws BadLocationException {
+		// xs:override doesn't replace the declarations of the redefined schemas
+		String xml = "<?xml version=\"1.1\" ?>\r\n" + //
+				"<xs:schema xmlns:xs=\"http://www.w3.org/2001/XMLSchema\">\r\n" + //
+				"	<xs:override schemaLocation=\"src/test/resources/xsd/identity-constraints-redefine.xsd\">\r\n" + //
+				"		<xs:element name=\"root\">\r\n" + //
+				"			<xs:keyref name=\"fk\" refer=\"p|k\">\r\n" + //
+				"				<xs:selector xpath=\"ref\" />\r\n" + //
+				"				<xs:field xpath=\"@id\" />\r\n" + //
+				"			</xs:keyref>\r\n" + //
+				"		</xs:element>\r\n" + //
+				"	</xs:override>\r\n" + //
+				"</xs:schema>";
+		String identityConstraintsPath = getSchemaURI("src/test/resources/xsd/identity-constraints.xsd");
+		testDefinitionFor(xml, ll(identityConstraintsPath, r(4, 30, 4, 34), r(3, 15, 3, 19)));
+	}
+
+	@Test
+	public void definitionOnKeyrefReferWithXSOverrideOfXSRedefineDeclaration() throws BadLocationException {
+		// xs:override replaces the declarations of xs:redefine too
+		String xml = "<?xml version=\"1.1\" ?>\r\n" + //
+				"<xs:schema xmlns:xs=\"http://www.w3.org/2001/XMLSchema\">\r\n" + //
+				"	<xs:override schemaLocation=\"src/test/resources/xsd/identity-constraints-redefine.xsd\">\r\n" + //
+				"		<xs:complexType name=\"itemsType\">\r\n" + //
+				"			<xs:sequence>\r\n" + //
+				"				<xs:element name=\"item\">\r\n" + //
+				"					<xs:key name=\"itemKey\">\r\n" + //
+				"						<xs:selector xpath=\"value\" />\r\n" + //
+				"						<xs:field xpath=\"@id\" />\r\n" + //
+				"					</xs:key>\r\n" + //
+				"					<xs:keyref name=\"itemRef\" refer=\"item|Key\">\r\n" + //
+				"						<xs:selector xpath=\"ref\" />\r\n" + //
+				"						<xs:field xpath=\"@id\" />\r\n" + //
+				"					</xs:keyref>\r\n" + //
+				"				</xs:element>\r\n" + //
+				"			</xs:sequence>\r\n" + //
+				"		</xs:complexType>\r\n" + //
+				"	</xs:override>\r\n" + //
+				"</xs:schema>";
+		testDefinitionFor(xml, ll("test.xsd", r(10, 37, 10, 46), r(6, 18, 6, 27)));
+	}
+
+	@Test
+	public void definitionOnKeyrefReferWithNestedXSOverride() throws BadLocationException {
+		// The overriding declaration replaces the one of the nested xs:override, whose schema is missing
+		String xml = "<?xml version=\"1.1\" ?>\r\n" + //
+				"<xs:schema xmlns:xs=\"http://www.w3.org/2001/XMLSchema\">\r\n" + //
+				"	<xs:override schemaLocation=\"src/test/resources/xsd/identity-constraints-override.xsd\">\r\n" + //
+				"		<xs:element name=\"root\">\r\n" + //
+				"			<xs:key name=\"pk\">\r\n" + //
+				"				<xs:selector xpath=\"item\" />\r\n" + //
+				"				<xs:field xpath=\"@id\" />\r\n" + //
+				"			</xs:key>\r\n" + //
+				"			<xs:keyref name=\"fk\" refer=\"p|k\">\r\n" + //
+				"				<xs:selector xpath=\"ref\" />\r\n" + //
+				"				<xs:field xpath=\"@id\" />\r\n" + //
+				"			</xs:keyref>\r\n" + //
+				"		</xs:element>\r\n" + //
+				"	</xs:override>\r\n" + //
+				"</xs:schema>";
+		testDefinitionFor(xml, ll("test.xsd", r(8, 30, 8, 34), r(4, 16, 4, 20)));
+	}
+
+	@Test
+	public void definitionOnIdentityConstraintRef() throws BadLocationException {
+		String xml = "<?xml version=\"1.1\" ?>\r\n" + //
+				"<xs:schema xmlns:xs=\"http://www.w3.org/2001/XMLSchema\">\r\n" + //
+				"	<xs:element name=\"a\">\r\n" + //
+				"		<xs:unique name=\"u\">\r\n" + //
+				"			<xs:selector xpath=\"item\" />\r\n" + //
+				"			<xs:field xpath=\"@id\" />\r\n" + //
+				"		</xs:unique>\r\n" + //
+				"	</xs:element>\r\n" + //
+				"	<xs:element name=\"b\">\r\n" + //
+				"		<xs:unique ref=\"|u\" />\r\n" + //
+				"	</xs:element>\r\n" + //
+				"</xs:schema>";
+		testDefinitionFor(xml, ll("test.xsd", r(9, 17, 9, 20), r(3, 18, 3, 21)));
+	}
+
 	private static String getSchemaURI(String path) {
 		return Paths.get(path).toUri().toString();
 	}
