@@ -74,29 +74,55 @@ public class LSPXMLGrammarPool implements XMLGrammarPool {
 
 	@Override
 	public void cacheGrammars(String grammarType, Grammar[] grammars) {
+		cacheGrammars(grammarType, grammars, null);
+	}
+
+	/**
+	 * Caches the given grammars.
+	 *
+	 * @param grammarType the type of the grammars.
+	 * @param grammars    the grammars to cache.
+	 * @param grammarKey  identifies how the grammars have been compiled (for
+	 *                    example the version of XML Schema), null if it doesn't
+	 *                    matter.
+	 */
+	public void cacheGrammars(String grammarType, Grammar[] grammars, Object grammarKey) {
 		for (int i = 0; i < grammars.length; i++) {
-			putGrammar(grammars[i]);
+			putGrammar(grammars[i], grammarKey);
 		}
 	}
 
 	@Override
 	public Grammar retrieveGrammar(XMLGrammarDescription desc) {
-		return getGrammar(desc);
+		return retrieveGrammar(desc, null);
 	}
 
-	private void putGrammar(Grammar grammar) {
+	/**
+	 * Returns the cached grammar for the given description, compiled as
+	 * identified by the given key.
+	 *
+	 * @param desc       the grammar description.
+	 * @param grammarKey identifies how the grammar has been compiled (for example
+	 *                   the version of XML Schema), null if it doesn't matter.
+	 * @return the cached grammar and null otherwise.
+	 */
+	public Grammar retrieveGrammar(XMLGrammarDescription desc, Object grammarKey) {
+		return getGrammar(desc, grammarKey);
+	}
+
+	private void putGrammar(Grammar grammar, Object grammarKey) {
 		synchronized (fGrammars) {
 			XMLGrammarDescription desc = grammar.getGrammarDescription();
 			int hash = hashCode(desc);
 			int index = (hash & 0x7FFFFFFF) % fGrammars.length;
 			for (Entry entry = fGrammars[index]; entry != null; entry = entry.next) {
-				if (entry.hash == hash && equals(entry.desc, desc)) {
+				if (entry.hash == hash && equals(entry.desc, desc) && Objects.equal(entry.grammarKey, grammarKey)) {
 					entry.grammar = grammar;
 					return;
 				}
 			}
 			// create a new entry
-			Entry entry = new Entry(hash, desc, grammar, fGrammars[index]);
+			Entry entry = new Entry(hash, desc, grammarKey, grammar, fGrammars[index]);
 			fGrammars[index] = entry;
 		}
 	}
@@ -108,12 +134,12 @@ public class LSPXMLGrammarPool implements XMLGrammarPool {
 	 *
 	 * @param desc The Grammar Description.
 	 */
-	private Grammar getGrammar(XMLGrammarDescription desc) {
+	private Grammar getGrammar(XMLGrammarDescription desc, Object grammarKey) {
 		synchronized (fGrammars) {
 			int hash = hashCode(desc);
 			int index = (hash & 0x7FFFFFFF) % fGrammars.length;
 			for (Entry entry = fGrammars[index]; entry != null; entry = entry.next) {
-				if ((entry.hash == hash) && equals(entry.desc, desc)) {
+				if ((entry.hash == hash) && equals(entry.desc, desc) && Objects.equal(entry.grammarKey, grammarKey)) {
 					if (entry.isDirty()) {
 						removeGrammar(entry.desc);
 						return null;
@@ -126,10 +152,10 @@ public class LSPXMLGrammarPool implements XMLGrammarPool {
 	}
 
 	/**
-	 * Removes the grammar associated to the specified grammar description from the
-	 * grammar pool and returns the removed grammar. Currently, the root element
-	 * name is used as the key for DTD grammars and the target namespace is used as
-	 * the key for Schema grammars.
+	 * Removes the grammars associated to the specified grammar description from the
+	 * grammar pool, whatever their grammar key, and returns the last removed
+	 * grammar. Currently, the root element name is used as the key for DTD grammars
+	 * and the target namespace is used as the key for Schema grammars.
 	 *
 	 * @param desc The Grammar Description.
 	 * @return The removed grammar.
@@ -138,19 +164,22 @@ public class LSPXMLGrammarPool implements XMLGrammarPool {
 		synchronized (fGrammars) {
 			int hash = hashCode(desc);
 			int index = (hash & 0x7FFFFFFF) % fGrammars.length;
-			for (Entry entry = fGrammars[index], prev = null; entry != null; prev = entry, entry = entry.next) {
+			Grammar removedGrammar = null;
+			Entry prev = null;
+			for (Entry entry = fGrammars[index]; entry != null; entry = entry.next) {
 				if ((entry.hash == hash) && equals(entry.desc, desc)) {
 					if (prev != null) {
 						prev.next = entry.next;
 					} else {
 						fGrammars[index] = entry.next;
 					}
-					Grammar tempGrammar = entry.grammar;
+					removedGrammar = entry.grammar;
 					entry.grammar = null;
-					return tempGrammar;
+				} else {
+					prev = entry;
 				}
 			}
-			return null;
+			return removedGrammar;
 		}
 	}
 
@@ -220,14 +249,16 @@ public class LSPXMLGrammarPool implements XMLGrammarPool {
 	protected static final class Entry {
 		public int hash;
 		public XMLGrammarDescription desc;
+		public final Object grammarKey;
 		public Grammar grammar;
 		public Entry next;
 		private final FilesChangedTracker tracker;
 		public String internalSubset;
 
-		protected Entry(int hash, XMLGrammarDescription desc, Grammar grammar, Entry next) {
+		protected Entry(int hash, XMLGrammarDescription desc, Object grammarKey, Grammar grammar, Entry next) {
 			this.hash = hash;
 			this.desc = desc;
+			this.grammarKey = grammarKey;
 			this.grammar = grammar;
 			this.next = next;
 			this.tracker = create(grammar);

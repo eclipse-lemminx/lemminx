@@ -27,10 +27,14 @@ import org.eclipse.lemminx.dom.NoNamespaceSchemaLocation;
 import org.eclipse.lemminx.dom.SchemaLocation;
 import org.eclipse.lemminx.dom.SchemaLocationHint;
 import org.eclipse.lemminx.extensions.contentmodel.model.CMDocument;
+import org.eclipse.lemminx.extensions.contentmodel.model.ContentModelManager;
 import org.eclipse.lemminx.extensions.contentmodel.model.ContentModelProvider;
+import org.eclipse.lemminx.extensions.contentmodel.settings.XMLSchemaSettings;
 import org.eclipse.lemminx.extensions.xerces.AbstractLSPErrorReporter;
 import org.eclipse.lemminx.extensions.xerces.LSPXMLEntityManager;
 import org.eclipse.lemminx.extensions.xerces.ReflectionUtils;
+import org.eclipse.lemminx.extensions.xsd.utils.XSDProcessingOptions;
+import org.eclipse.lemminx.extensions.xsd.utils.XSDVersionUtils;
 import org.eclipse.lemminx.extensions.contentmodel.model.InvalidGrammarException;
 import org.eclipse.lemminx.uriresolver.CacheResourceDownloadingException;
 import org.eclipse.lemminx.uriresolver.URIResolverExtensionManager;
@@ -51,8 +55,22 @@ public class CMXSDContentModelProvider implements ContentModelProvider {
 	private static final String XSI_NO_NAMESPACE_SCHEMA_LOCATION_BINDING_KIND = "xsi:noNamespaceSchemaLocation";
 	private final URIResolverExtensionManager resolverExtensionManager;
 
+	private final ContentModelManager contentModelManager;
+
 	public CMXSDContentModelProvider(URIResolverExtensionManager resolverExtensionManager) {
+		this(resolverExtensionManager, null);
+	}
+
+	/**
+	 * @param resolverExtensionManager the URI resolver.
+	 * @param contentModelManager      the content model manager which provides
+	 *                                 the XML Schema settings, or null to use the
+	 *                                 default ones.
+	 */
+	public CMXSDContentModelProvider(URIResolverExtensionManager resolverExtensionManager,
+			ContentModelManager contentModelManager) {
 		this.resolverExtensionManager = resolverExtensionManager;
+		this.contentModelManager = contentModelManager;
 	}
 
 	@Override
@@ -109,10 +127,11 @@ public class CMXSDContentModelProvider implements ContentModelProvider {
 	@Override
 	public CMDocument createCMDocument(String key, boolean resolveExternalEntities) {
 		List<String> errors = new ArrayList<>();
-		XSLoaderImpl loader = getLoader(errors);
+		XSDProcessingOptions xsdOptions = createXSDProcessingOptions(key);
+		XSLoaderImpl loader = getLoader(errors, xsdOptions);
 		XSModel model = loader.loadURI(key);
 		if (model != null) {
-			return new CMXSDDocument(model, loader);
+			return new CMXSDDocument(model, loader, xsdOptions.isXSD11());
 		}
 		if (!errors.isEmpty()) {
 			throw new InvalidGrammarException(errors);
@@ -126,10 +145,24 @@ public class CMXSDContentModelProvider implements ContentModelProvider {
 	}
 
 	public XSLoaderImpl getLoader() {
-		return getLoader(null);
+		return getLoader(null, createXSDProcessingOptions(null));
 	}
 
-	private XSLoaderImpl getLoader(List<String> errors) {
+	/**
+	 * @param uri the URI of the XML Schema to load, used to detect its version, or
+	 *            null.
+	 */
+	private XSDProcessingOptions createXSDProcessingOptions(String uri) {
+		XMLSchemaSettings schemaSettings = contentModelManager != null ? contentModelManager.getSchemaSettings()
+				: null;
+		return XSDProcessingOptions.create(schemaSettings, () -> uri != null && XSDVersionUtils.declaresXSD11(uri));
+	}
+
+	/**
+	 * @param errors     the list which collects the errors, or null.
+	 * @param xsdOptions the options used to load the XML Schemas.
+	 */
+	private XSLoaderImpl getLoader(List<String> errors, XSDProcessingOptions xsdOptions) {
 		LSPXMLEntityManager entityManager = new LSPXMLEntityManager(null, null);
 		entityManager.setEntityResolver(resolverExtensionManager);
 
@@ -153,6 +186,9 @@ public class CMXSDContentModelProvider implements ContentModelProvider {
 		try {
 			XMLSchemaLoader schemaLoader = ReflectionUtils.getFieldValue(loader, "fSchemaLoader");
 			AbstractLSPErrorReporter.initializeReporter(schemaLoader, null, entityManager);
+			// After initializeReporter(), which replaces the schema parser that receives
+			// some options
+			xsdOptions.applyTo(schemaLoader);
 		} catch (Exception e) {
 			LOGGER.log(Level.SEVERE, "Error while initializing XML Schema loader for content model.", e);
 		}

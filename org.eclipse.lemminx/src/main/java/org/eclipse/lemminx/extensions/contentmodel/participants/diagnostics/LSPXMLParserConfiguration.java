@@ -28,6 +28,7 @@ import org.eclipse.lemminx.extensions.xerces.ExternalXMLDTDValidator;
 import org.eclipse.lemminx.extensions.xerces.LSPSecurityManager;
 import org.eclipse.lemminx.extensions.xerces.LSPXMLEntityManager;
 import org.eclipse.lemminx.extensions.xerces.xmlmodel.XMLModelAwareParserConfiguration;
+import org.eclipse.lemminx.extensions.xsd.utils.XSDProcessingOptions;
 
 /**
  * Custom Xerces XML parser configuration to :
@@ -52,11 +53,16 @@ class LSPXMLParserConfiguration extends XMLModelAwareParserConfiguration {
 
 	private ExternalRelaxNGValidator externalRelaxNGValidator;
 
+	private final XSDProcessingOptions xsdOptions;
+
 	public LSPXMLParserConfiguration(XMLGrammarPool grammarPool, boolean disableDTDValidation,
 			LSPErrorReporterForXML reporterForXML, LSPErrorReporterForXML reporterForGrammar,
-			LSPXMLEntityManager entityManager, XMLValidationSettings validationSettings) {
+			LSPXMLEntityManager entityManager, XMLValidationSettings validationSettings,
+			XSDProcessingOptions xsdOptions) {
 		super(null, grammarPool, reporterForGrammar);
 		this.disableDTDValidation = disableDTDValidation;
+		this.xsdOptions = xsdOptions;
+		xsdOptions.applyTo(this);
 		// Disable DOCTYPE declaration if settings is set to true.
 		boolean disallowDocTypeDecl = validationSettings != null ? validationSettings.isDisallowDocTypeDecl() : false;
 		super.setFeature("http://apache.org/xml/features/disallow-doctype-decl", disallowDocTypeDecl);
@@ -126,6 +132,7 @@ class LSPXMLParserConfiguration extends XMLModelAwareParserConfiguration {
 	protected void configurePipeline() {
 		super.configurePipeline();
 		configureExternalDTDPipeline();
+		configureSchemaValidator();
 		configureExternalRelaxNGPipeline();
 	}
 
@@ -133,7 +140,16 @@ class LSPXMLParserConfiguration extends XMLModelAwareParserConfiguration {
 	protected void configureXML11Pipeline() {
 		super.configureXML11Pipeline();
 		configureExternalDTDPipeline();
+		configureSchemaValidator();
 		configureExternalRelaxNGPipeline();
+	}
+
+	private void configureSchemaValidator() {
+		// After configureExternalDTDPipeline(), which replaces the schema parser that
+		// receives some options
+		if (fSchemaValidator != null) {
+			xsdOptions.applyTo(fSchemaValidator);
+		}
 	}
 
 	private void configureExternalDTDPipeline() {
@@ -206,7 +222,19 @@ class LSPXMLParserConfiguration extends XMLModelAwareParserConfiguration {
 		if (ExternalRelaxNGValidator.RELAXNG.equals(propertyId)) {
 			return;
 		}
+		if (XSDProcessingOptions.PROPERTY.equals(propertyId)) {
+			return;
+		}
 		super.checkProperty(propertyId);
+	}
+
+	@Override
+	public Object getProperty(String propertyId) throws XMLConfigurationException {
+		// Read by the XML Schema validators of xml-model
+		if (XSDProcessingOptions.PROPERTY.equals(propertyId)) {
+			return xsdOptions;
+		}
+		return super.getProperty(propertyId);
 	}
 
 }

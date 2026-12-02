@@ -87,8 +87,9 @@ public class XSDPlugin implements IXMLExtension {
 		uiResolver = new XSDURIResolverExtension(registry.getDocumentProvider());
 		registry.getResolverExtensionManager().registerResolver(uiResolver);
 		// register XSD content model provider
-		ContentModelProvider modelProvider = new CMXSDContentModelProvider(registry.getResolverExtensionManager());
 		contentModelManager = registry.getComponent(ContentModelManager.class);
+		ContentModelProvider modelProvider = new CMXSDContentModelProvider(registry.getResolverExtensionManager(),
+				contentModelManager);
 		contentModelManager.registerModelProvider(modelProvider);
 		// register completion, diagnostic participant
 		registry.registerCompletionParticipant(completionParticipant);

@@ -1,0 +1,13 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<xs:schema xmlns:xs="http://www.w3.org/2001/XMLSchema"
+	xmlns:vc="http://www.w3.org/2007/XMLSchema-versioning" vc:minVersion="1.1">
+	<xs:element name="person">
+		<xs:complexType>
+			<xs:all>
+				<xs:element name="name" type="xs:string" />
+				<xs:element name="phone" type="xs:string" maxOccurs="unbounded" />
+				<xs:any namespace="##other" processContents="lax" />
+			</xs:all>
+		</xs:complexType>
+	</xs:element>
+</xs:schema>
