@@ -43,6 +43,9 @@
 			"pattern": "\\Qschemas/xsd/xml.xsd\\E"
 		},
 		{
+			"pattern": "schemas/xslt/[^/]+\\.xsd$"
+		},
+		{
 			"pattern": "org/eclipse/lemminx/services/snippets/[^/]+\\.json$"
 		}
 	],
