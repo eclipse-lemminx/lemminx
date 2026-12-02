@@ -70,7 +70,7 @@ public class XSDUtils {
 	 */
 	public enum BindingType {
 
-		COMPLEX, SIMPLE, COMPLEX_AND_SIMPLE, NONE, REF, ELEMENT, KEY;
+		COMPLEX, SIMPLE, COMPLEX_AND_SIMPLE, NONE, REF, ELEMENT, KEY, ATTRIBUTE_GROUP;
 
 		public boolean isSimple() {
 			return BindingType.COMPLEX_AND_SIMPLE.equals(this) || BindingType.SIMPLE.equals(this);
@@ -128,6 +128,10 @@ public class XSDUtils {
 			if ("refer".equals(name) && isXSKeyref(originAttr.getOwnerElement())) {
 				// - <xs:keyref refer="
 				return BindingType.KEY;
+			}
+			if ("defaultAttributes".equals(name) && isXSSchema(originAttr.getOwnerElement())) {
+				// - <xs:schema defaultAttributes="
+				return BindingType.ATTRIBUTE_GROUP;
 			}
 			if ("itemType".equals(name)) {
 				// - <xs:list itemType="
@@ -479,6 +483,8 @@ public class XSDUtils {
 			return isXSElement(targetElement);
 		} else if (originBinding == BindingType.KEY) {
 			return isXSKey(targetElement) || isXSUnique(targetElement);
+		} else if (originBinding == BindingType.ATTRIBUTE_GROUP) {
+			return isXSAttributeGroup(targetElement);
 		}
 		return false;
 	}
@@ -541,9 +547,10 @@ public class XSDUtils {
 																						// http://camel.apache.org/schema/spring
 		String targetNamespacePrefix = documentElement.getPrefix(targetNamespace); // -> tns
 
-		// Collect references for each references nodes
+		// Collect references for each references nodes, starting from xs:schema, which
+		// can reference with xs:schema/@defaultAttributes
 
-		NodeList nodes = documentElement.getChildNodes();
+		NodeList nodes = document.getChildNodes();
 		searchXSOriginAttributes(nodes, targetAttrs, targetNamespacePrefix, collector, cancelChecker);
 	}
 
@@ -715,6 +722,10 @@ public class XSDUtils {
 
 	public static boolean isXSIdentityConstraint(Element element) {
 		return isXSUnique(element) || isXSKey(element) || isXSKeyref(element);
+	}
+
+	public static boolean isXSAttributeGroup(Element element) {
+		return element != null && "attributeGroup".equals(element.getLocalName());
 	}
 
 	public static boolean isXSTargetElement(Element element) {
