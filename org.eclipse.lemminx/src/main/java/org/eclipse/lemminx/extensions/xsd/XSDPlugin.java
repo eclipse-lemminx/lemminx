@@ -16,6 +16,7 @@ import org.eclipse.lemminx.dom.DOMDocument;
 import org.eclipse.lemminx.extensions.contentmodel.model.ContentModelManager;
 import org.eclipse.lemminx.extensions.contentmodel.model.ContentModelProvider;
 import org.eclipse.lemminx.extensions.xsd.contentmodel.CMXSDContentModelProvider;
+import org.eclipse.lemminx.extensions.xsd.participants.XSD11CodeActionParticipant;
 import org.eclipse.lemminx.extensions.xsd.participants.XSDCodeLensParticipant;
 import org.eclipse.lemminx.extensions.xsd.participants.XSDCompletionParticipant;
 import org.eclipse.lemminx.extensions.xsd.participants.XSDDefinitionParticipant;
@@ -32,6 +33,7 @@ import org.eclipse.lemminx.services.extensions.IReferenceParticipant;
 import org.eclipse.lemminx.services.extensions.ITypeHierarchyParticipant;
 import org.eclipse.lemminx.services.extensions.IXMLExtension;
 import org.eclipse.lemminx.services.extensions.XMLExtensionsRegistry;
+import org.eclipse.lemminx.services.extensions.codeaction.ICodeActionParticipant;
 import org.eclipse.lemminx.services.extensions.codelens.ICodeLensParticipant;
 import org.eclipse.lemminx.services.extensions.completion.ICompletionParticipant;
 import org.eclipse.lemminx.services.extensions.diagnostics.IDiagnosticsParticipant;
@@ -57,6 +59,7 @@ public class XSDPlugin implements IXMLExtension {
 	private final IRenameParticipant renameParticipant;
 	private ITypeHierarchyParticipant typeHierarchyParticipant;
 	private final IDocumentLinkParticipant documentLinkParticipant;
+	private final ICodeActionParticipant codeActionParticipant;
 	private XSDURIResolverExtension uiResolver;
 
 	private ContentModelManager contentModelManager;
@@ -70,6 +73,7 @@ public class XSDPlugin implements IXMLExtension {
 		highlightingParticipant = new XSDHighlightingParticipant();
 		renameParticipant = new XSDRenameParticipant();
 		documentLinkParticipant = new XSDDocumentLinkParticipant();
+		codeActionParticipant = new XSD11CodeActionParticipant();
 	}
 
 	@Override
@@ -105,6 +109,7 @@ public class XSDPlugin implements IXMLExtension {
 		typeHierarchyParticipant = new XSDTypeHierarchyParticipant(registry);
 		registry.registerTypeHierarchyParticipant(typeHierarchyParticipant);
 		registry.registerDocumentLinkParticipant(documentLinkParticipant);
+		registry.registerCodeActionParticipant(codeActionParticipant);
 	}
 
 	@Override
@@ -119,6 +124,7 @@ public class XSDPlugin implements IXMLExtension {
 		registry.unregisterRenameParticipant(renameParticipant);
 		registry.unregisterTypeHierarchyParticipant(typeHierarchyParticipant);
 		registry.unregisterDocumentLinkParticipant(documentLinkParticipant);
+		registry.unregisterCodeActionParticipant(codeActionParticipant);
 	}
 
 	public ContentModelManager getContentModelManager() {
