@@ -29,9 +29,9 @@ import org.eclipse.lemminx.utils.URIUtils;
  */
 public class XSDVersionUtils {
 
-	private static final String XSD_NS = "http://www.w3.org/2001/XMLSchema";
+	public static final String XSD_NS = "http://www.w3.org/2001/XMLSchema";
 
-	private static final String VC_NS = "http://www.w3.org/2007/XMLSchema-versioning";
+	public static final String VC_NS = "http://www.w3.org/2007/XMLSchema-versioning";
 
 	private static final String SCHEMA_ELT = "schema";
 
