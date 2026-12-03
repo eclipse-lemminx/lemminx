@@ -17,6 +17,7 @@ import java.util.Map;
 import java.util.Set;
 
 import org.apache.xerces.xni.XMLLocator;
+import org.apache.xerces.xni.XNIException;
 import org.eclipse.lemminx.dom.DOMDocument;
 import org.eclipse.lemminx.dom.DOMRange;
 import org.eclipse.lemminx.extensions.contentmodel.model.ContentModelManager;
@@ -44,11 +45,31 @@ public class LSPErrorReporterForXML extends AbstractReferencedGrammarLSPErrorRep
 
 	private Set<ReferencedGrammarInfo> referencedGrammars;
 
+	// The XPath expression of the cvc-assertions-valid error just reported
+	private Object lastFailedAssertionFacet;
+
 	public LSPErrorReporterForXML(DOMDocument xmlDocument, List<Diagnostic> diagnostics,
 			ContentModelManager contentModelManager, boolean hasRelatedInformation,
 			Map<String, ReferencedGrammarDiagnosticsInfo> referencedGrammarDiagnosticsInfoCache) {
 		super(XML_DIAGNOSTIC_SOURCE, xmlDocument, diagnostics, contentModelManager, hasRelatedInformation,
 				referencedGrammarDiagnosticsInfoCache);
+	}
+
+	@Override
+	public String reportError(XMLLocator location, String domain, String key, Object[] arguments, short severity,
+			Exception exception) throws XNIException {
+		Object failedAssertionFacet = lastFailedAssertionFacet;
+		lastFailedAssertionFacet = null;
+		XMLSchemaErrorCode schemaCode = XMLSchemaErrorCode.get(key);
+		if (schemaCode == XMLSchemaErrorCode.cvc_assertions_valid) {
+			lastFailedAssertionFacet = arguments[1];
+		} else if (schemaCode == XMLSchemaErrorCode.cvc_assertion && failedAssertionFacet != null
+				&& failedAssertionFacet.equals(arguments[1])) {
+			// The parser reports the failed xs:assertion facets twice: cvc-assertions-valid
+			// already tells the value
+			return null;
+		}
+		return super.reportError(location, domain, key, arguments, severity, exception);
 	}
 
 	@Override
@@ -94,6 +115,10 @@ public class LSPErrorReporterForXML extends AbstractReferencedGrammarLSPErrorRep
 					}
 				} else {
 					XSDErrorCode xsdCode = XSDErrorCode.get(key);
+					if (xsdCode == XSDErrorCode.src_cip_2 && errorForDocument) {
+						// Reported with the location of the document, about the XSD that it references
+						return getReferencedGrammarRange(String.valueOf(arguments[0]));
+					}
 					if (xsdCode != null && !errorForDocument) {
 						// The error comes from the referenced XSD (with xsi:schemaLocation, xml-model,
 						// etc)

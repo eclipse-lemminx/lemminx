@@ -23,6 +23,7 @@ import org.apache.xerces.xni.XMLLocator;
 import org.eclipse.lemminx.dom.DOMAttr;
 import org.eclipse.lemminx.dom.DOMDocument;
 import org.eclipse.lemminx.dom.DOMElement;
+import org.eclipse.lemminx.dom.DOMNode;
 import org.eclipse.lemminx.dom.DOMRange;
 import org.eclipse.lemminx.dom.NoNamespaceSchemaLocation;
 import org.eclipse.lemminx.dom.SchemaLocation;
@@ -154,6 +155,20 @@ public enum XMLSchemaErrorCode implements IXMLErrorCode {
 	KeyRefReferNotFound, //
 	UnknownField, //
 
+	// ---------- XML Schema 1.1 ----------
+
+	cos_element_consistent_4_a("cos-element-consistent.4.a"), //
+	cvc_assertion("cvc-assertion"), //
+	cvc_assertion_failure_mesg("cvc-assertion-failure-mesg"), //
+	cvc_assertions_valid("cvc-assertions-valid"), //
+	cvc_assertions_valid_union_attr("cvc-assertions-valid-union-attr"), //
+	cvc_assertions_valid_union_elem("cvc-assertions-valid-union-elem"), //
+	cvc_datatype_valid_4_1_4("cvc-datatype-valid.4.1.4"), //
+	cvc_datatype_valid_attr_4_1_4("cvc-datatype-valid_attr.4.1.4"), //
+	cvc_explicitTimezone_valid("cvc-explicitTimezone-valid"), //
+	cvc_maxScale_valid("cvc-maxScale-valid"), //
+	cvc_minScale_valid("cvc-minScale-valid"), //
+
 	// ---------- Schema references ----------
 
 	TargetNamespace_1("TargetNamespace.1"), //
@@ -242,6 +257,9 @@ public enum XMLSchemaErrorCode implements IXMLErrorCode {
 			case cvc_type_3_1_2:
 			case src_element_3:
 			case UndeclaredPrefix:
+			case cos_element_consistent_4_a:
+			case cvc_assertion:
+			case cvc_assertion_failure_mesg:
 				return XMLPositionUtility.selectStartTagName(offset, document);
 
 			// ---------- Select first non-whitespace text ----------
@@ -310,7 +328,9 @@ public enum XMLSchemaErrorCode implements IXMLErrorCode {
 
 			case cvc_elt_5_2_2_2_1:
 			case cvc_elt_5_2_2_2_2:
-			case FixedDiffersFromActual: {
+			case FixedDiffersFromActual:
+			// The attributes may have the same value
+			case cvc_assertions_valid_union_elem: {
 				DOMElement element = (DOMElement) document.findNodeAt(offset);
 				if (element != null && DOMUtils.containsTextOnly(element)) {
 					return XMLPositionUtility.selectTrimmedText(offset, document);
@@ -329,7 +349,33 @@ public enum XMLSchemaErrorCode implements IXMLErrorCode {
 				return XMLPositionUtility.selectTrimmedText(offset, document);
 			}
 
+			case cvc_assertions_valid_union_attr: {
+				// Other attributes may have the same value
+				String attrValue = getString(arguments[0]);
+				Range range = selectAttributeValueByLocalName(getString(arguments[1]), attrValue, offset, document);
+				if (range != null) {
+					return range;
+				}
+				return XMLPositionUtility.selectAttributeValueFromGivenValue(attrValue, offset, document);
+			}
+
 			// ---------- Value validation (attribute value or text) ----------
+
+			case cvc_assertions_valid: {
+				// The parser may tell the attribute (null for an element): other attributes
+				// may have the same value
+				if (arguments.length > 3) {
+					if (arguments[3] == null) {
+						return selectElementValue(offset, document);
+					}
+					Range range = selectAttributeValueByLocalName(getString(arguments[3]), getString(arguments[0]),
+							offset, document);
+					if (range != null) {
+						return range;
+					}
+				}
+			}
+			// fall through
 
 			case cvc_type_3_1_3:
 			case cvc_datatype_valid_1_2_1:
@@ -344,24 +390,23 @@ public enum XMLSchemaErrorCode implements IXMLErrorCode {
 			case cvc_maxInclusive_valid:
 			case cvc_minExclusive_valid:
 			case cvc_minInclusive_valid:
-			case cvc_totalDigits_valid: {
+			case cvc_totalDigits_valid:
+			case cvc_datatype_valid_4_1_4:
+			case cvc_datatype_valid_attr_4_1_4:
+			case cvc_explicitTimezone_valid:
+			case cvc_maxScale_valid:
+			case cvc_minScale_valid: {
 				// this error can occur for attribute value or text
-				// Try for attribute value
-				String attrValue = getString(arguments[0]);
-				Range range = XMLPositionUtility.selectAttributeValueFromGivenValue(attrValue, offset, document);
-				if (range != null) {
-					return range;
-				} else {
-					// Try with text
-					DOMElement element = (DOMElement) document.findNodeAt(offset);
-					if (element != null && element.isEmpty()) {
-						return XMLPositionUtility.selectStartTagName(element);
-					} else if (DOMUtils.containsTextOnly(element)) {
-						return XMLPositionUtility.selectTrimmedText(offset, document);
-					} else {
-						return XMLPositionUtility.selectFirstChild(offset, document);
+				if (!isAfterStartTag(offset, document)) {
+					// Try for attribute value
+					String attrValue = getString(arguments[0]);
+					Range range = XMLPositionUtility.selectAttributeValueFromGivenValue(attrValue, offset, document);
+					if (range != null) {
+						return range;
 					}
 				}
+				// Try with text
+				return selectElementValue(offset, document);
 			}
 
 			// ---------- ID/IDREF validation ----------
@@ -505,6 +550,46 @@ public enum XMLSchemaErrorCode implements IXMLErrorCode {
 		if (sharedSettings != null
 				&& sharedSettings.getWorkspaceSettings().isResourceOperationSupported(ResourceOperationKind.Create)) {
 			codeActions.put(schema_reference_4.getCode(), new schema_reference_4CodeAction());
+		}
+	}
+
+	// The parser tells the local name of the attribute: when other attributes have
+	// it too, the one with the reported value is preferred
+	private static Range selectAttributeValueByLocalName(String localName, String value, int offset,
+			DOMDocument document) {
+		DOMNode element = document.findNodeAt(offset);
+		if (element == null || !element.hasAttributes()) {
+			return null;
+		}
+		DOMAttr found = null;
+		for (DOMAttr attr : element.getAttributeNodes()) {
+			if (!attr.isXmlns() && attr.getLocalName().equals(localName)
+					&& (found == null || attr.getValue() != null && attr.getValue().equals(value))) {
+				found = attr;
+			}
+		}
+		return XMLPositionUtility.selectAttributeValue(found);
+	}
+
+	// Xerces reports the errors of the attributes at the end of the start tag, and
+	// the errors of the content at the end of the element
+	private static boolean isAfterStartTag(int offset, DOMDocument document) {
+		DOMNode node = document.findNodeAt(offset);
+		if (node == null || !node.isElement()) {
+			return false;
+		}
+		DOMElement element = (DOMElement) node;
+		return element.isStartTagClosed() && !element.isSelfClosed() && offset > element.getStartTagCloseOffset();
+	}
+
+	private static Range selectElementValue(int offset, DOMDocument document) {
+		DOMElement element = (DOMElement) document.findNodeAt(offset);
+		if (element != null && element.isEmpty()) {
+			return XMLPositionUtility.selectStartTagName(element);
+		} else if (DOMUtils.containsTextOnly(element)) {
+			return XMLPositionUtility.selectTrimmedText(offset, document);
+		} else {
+			return XMLPositionUtility.selectFirstChild(offset, document);
 		}
 	}
 

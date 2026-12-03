@@ -1,0 +1,350 @@
+/*******************************************************************************
+* Copyright (c) 2026 Red Hat Inc. and others.
+* All rights reserved. This program and the accompanying materials
+* which accompanies this distribution, and is available at
+* http://www.eclipse.org/legal/epl-v20.html
+*
+* SPDX-License-Identifier: EPL-2.0
+*
+* Contributors:
+*     Red Hat Inc. - initial API and implementation
+*******************************************************************************/
+package org.eclipse.lemminx.extensions.contentmodel;
+
+import static org.eclipse.lemminx.XMLAssert.d;
+
+import java.nio.charset.StandardCharsets;
+import java.nio.file.Files;
+import java.nio.file.Paths;
+
+import org.eclipse.lemminx.AbstractCacheBasedTest;
+import org.eclipse.lemminx.XMLAssert;
+import org.eclipse.lemminx.extensions.contentmodel.participants.XMLSchemaErrorCode;
+import org.eclipse.lemminx.extensions.contentmodel.settings.ContentModelSettings;
+import org.eclipse.lemminx.extensions.contentmodel.settings.SchemaVersion;
+import org.eclipse.lemminx.extensions.contentmodel.settings.XMLValidationRootSettings;
+import org.eclipse.lemminx.extensions.xsd.participants.XSDErrorCode;
+import org.eclipse.lemminx.services.XMLLanguageService;
+import org.eclipse.lemminx.services.extensions.diagnostics.IXMLErrorCode;
+import org.eclipse.lsp4j.CompletionItem;
+import org.eclipse.lsp4j.Diagnostic;
+import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.condition.EnabledIf;
+
+/**
+ * Validation with XML Schema 1.1.
+ */
+@EnabledIf("org.eclipse.lemminx.extensions.xsd.utils.XSDProcessingOptions#isXSD11Supported")
+public class XMLSchema11DiagnosticsTest extends AbstractCacheBasedTest {
+
+	private static final String INVALID_RANGE = "<range xmlns:xsi=\"http://www.w3.org/2001/XMLSchema-instance\"\r\n" + //
+			"	xsi:noNamespaceSchemaLocation=\"src/test/resources/xsd/xsd11/%s\"\r\n" + //
+			"	min=\"5\" max=\"1\" />";
+
+	private static final String INVALID_NUMBER = "<value xmlns:xsi=\"http://www.w3.org/2001/XMLSchema-instance\"\r\n" + //
+			"	xsi:noNamespaceSchemaLocation=\"src/test/resources/xsd/xsd11/%s\"\r\n" + //
+			"	kind=\"number\">abc</value>";
+
+	private static final Diagnostic ASSERTION_FAILED = d(0, 1, 0, 6, XMLSchemaErrorCode.cvc_assertion);
+
+	// xs:assert is invalid in XML Schema 1.0
+	private static final Diagnostic ERROR_IN_SCHEMA = d(1, 31, 1, 83, (IXMLErrorCode) null);
+
+	@Test
+	public void assertWithVcMinVersion() throws Exception {
+		// See https://github.com/eclipse-lemminx/lemminx/issues/1746
+		// See https://github.com/redhat-developer/vscode-xml/issues/1092
+		testDiagnosticsFor(String.format(INVALID_RANGE, "assert.xsd"), settings(SchemaVersion.auto, false),
+				ASSERTION_FAILED);
+	}
+
+	@Test
+	public void assertWithoutVcMinVersion() throws Exception {
+		testDiagnosticsFor(String.format(INVALID_RANGE, "assert-without-vc.xsd"), settings(SchemaVersion.auto, false),
+				ERROR_IN_SCHEMA);
+	}
+
+	@Test
+	public void assertWithVersion11() throws Exception {
+		testDiagnosticsFor(String.format(INVALID_RANGE, "assert-without-vc.xsd"), settings(SchemaVersion.v1_1, false),
+				ASSERTION_FAILED);
+	}
+
+	@Test
+	public void assertWithVersion10() throws Exception {
+		// XML Schema 1.0 ignores a schema whose root element has vc:minVersion="1.1"
+		testDiagnosticsFor(String.format(INVALID_RANGE, "assert.xsd"), settings(SchemaVersion.v1_0, false),
+				d(1, 31, 1, 72, XSDErrorCode.src_cip_2), //
+				d(0, 1, 0, 6, XMLSchemaErrorCode.cvc_elt_1_a));
+	}
+
+	@Test
+	public void assertOnElementWithEndTag() throws Exception {
+		String xml = "<range xmlns:xsi=\"http://www.w3.org/2001/XMLSchema-instance\"\r\n" + //
+				"	xsi:noNamespaceSchemaLocation=\"src/test/resources/xsd/xsd11/assert.xsd\"\r\n" + //
+				"	min=\"5\" max=\"1\"></range>";
+		testDiagnosticsFor(xml, settings(SchemaVersion.auto, false), ASSERTION_FAILED);
+	}
+
+	@Test
+	public void assertWithXMLModel() throws Exception {
+		String xml = "<?xml-model href=\"src/test/resources/xsd/xsd11/assert.xsd\"?>\r\n" + //
+				"<range min=\"5\" max=\"1\"></range>";
+		testDiagnosticsFor(xml, settings(SchemaVersion.auto, false), d(1, 1, 1, 6, XMLSchemaErrorCode.cvc_assertion));
+	}
+
+	@Test
+	public void assertionFacet() throws Exception {
+		String xml = "<code xmlns:xsi=\"http://www.w3.org/2001/XMLSchema-instance\"\r\n" + //
+				"	xsi:noNamespaceSchemaLocation=\"src/test/resources/xsd/xsd11/assertion-facet.xsd\"\r\n" + //
+				"	value=\"abcd\" />";
+		testDiagnosticsFor(xml, settings(SchemaVersion.auto, false),
+				d(2, 7, 2, 13, XMLSchemaErrorCode.cvc_assertions_valid));
+	}
+
+	@Test
+	public void assertionFacetAndAssert() throws Exception {
+		// The error of xs:assert is kept, the one that repeats the xs:assertion is not
+		String xml = "<code xmlns:xsi=\"http://www.w3.org/2001/XMLSchema-instance\"\r\n" + //
+				"	xsi:noNamespaceSchemaLocation=\"src/test/resources/xsd/xsd11/assertion-facet.xsd\"\r\n" + //
+				"	value=\"abcd\" other=\"none\" />";
+		testDiagnosticsFor(xml, settings(SchemaVersion.auto, false),
+				d(2, 7, 2, 13, XMLSchemaErrorCode.cvc_assertions_valid), //
+				d(0, 1, 0, 5, XMLSchemaErrorCode.cvc_assertion));
+	}
+
+	@Test
+	public void assertionFacetOnAttribute() throws Exception {
+		// The value of the second attribute is the same, but it is valid
+		String xml = "<code xmlns:xsi=\"http://www.w3.org/2001/XMLSchema-instance\"\r\n" + //
+				"	xsi:noNamespaceSchemaLocation=\"src/test/resources/xsd/xsd11/assertion-facet.xsd\"\r\n" + //
+				"	value=\"abcd\" other=\"abcd\" />";
+		testDiagnosticsFor(xml, settings(SchemaVersion.auto, false),
+				d(2, 7, 2, 13, XMLSchemaErrorCode.cvc_assertions_valid));
+	}
+
+	@Test
+	public void assertionFacetOnElement() throws Exception {
+		// The namespace declaration has the same value
+		String xml = "<label xmlns:xsi=\"http://www.w3.org/2001/XMLSchema-instance\"\r\n" + //
+				"	xsi:noNamespaceSchemaLocation=\"src/test/resources/xsd/xsd11/assertion-facet.xsd\"\r\n" + //
+				"	xmlns:n=\"abcd\">abcd</label>";
+		testDiagnosticsFor(xml, settings(SchemaVersion.auto, false),
+				d(2, 16, 2, 20, XMLSchemaErrorCode.cvc_assertions_valid));
+	}
+
+	@Test
+	public void assertionFacetOnQualifiedAttribute() throws Exception {
+		// The unqualified attribute has the same local name, but it is valid
+		String xml = "<t:code xmlns:t=\"urn:test\" xmlns:xsi=\"http://www.w3.org/2001/XMLSchema-instance\"\r\n" + //
+				"	xsi:schemaLocation=\"urn:test src/test/resources/xsd/xsd11/assertion-qualified.xsd\"\r\n" + //
+				"	value=\"xyz\" t:value=\"abcd\" />";
+		testDiagnosticsFor(xml, settings(SchemaVersion.auto, false),
+				d(2, 21, 2, 27, XMLSchemaErrorCode.cvc_assertions_valid));
+	}
+
+	@Test
+	public void assertionOnUnionAttribute() throws Exception {
+		// The value of the second attribute is the same, but it is valid
+		String xml = "<pair xmlns:xsi=\"http://www.w3.org/2001/XMLSchema-instance\"\r\n" + //
+				"	xsi:noNamespaceSchemaLocation=\"src/test/resources/xsd/xsd11/union-assertion.xsd\"\r\n" + //
+				"	first=\"20\" second=\"20\" />";
+		testDiagnosticsFor(xml, settings(SchemaVersion.auto, false),
+				d(2, 7, 2, 11, XMLSchemaErrorCode.cvc_assertions_valid_union_attr), //
+				// cvc-datatype-valid.1.2.3 doesn't tell the attribute, so it is selected by
+				// value
+				d(2, 19, 2, 23, XMLSchemaErrorCode.cvc_datatype_valid_1_2_3), //
+				d(2, 7, 2, 11, XMLSchemaErrorCode.cvc_attribute_3));
+	}
+
+	@Test
+	public void assertionOnQualifiedUnionAttribute() throws Exception {
+		// The unqualified attribute has the same local name, but it is valid
+		String xml = "<t:code xmlns:t=\"urn:test\" xmlns:xsi=\"http://www.w3.org/2001/XMLSchema-instance\"\r\n" + //
+				"	xsi:schemaLocation=\"urn:test src/test/resources/xsd/xsd11/assertion-qualified.xsd\"\r\n" + //
+				"	size=\"5\" t:size=\"20\" />";
+		testDiagnosticsFor(xml, settings(SchemaVersion.auto, false),
+				d(2, 17, 2, 21, XMLSchemaErrorCode.cvc_assertions_valid_union_attr), //
+				d(2, 17, 2, 21, XMLSchemaErrorCode.cvc_datatype_valid_1_2_3), //
+				// cvc-attribute.3 is selected by name, without the prefix
+				d(2, 6, 2, 9, XMLSchemaErrorCode.cvc_attribute_3));
+	}
+
+	@Test
+	public void assertionOnUnionElement() throws Exception {
+		// The namespace declaration has the same value
+		String xml = "<number xmlns:xsi=\"http://www.w3.org/2001/XMLSchema-instance\"\r\n" + //
+				"	xsi:noNamespaceSchemaLocation=\"src/test/resources/xsd/xsd11/union-assertion.xsd\"\r\n" + //
+				"	xmlns:n=\"20\">20</number>";
+		testDiagnosticsFor(xml, settings(SchemaVersion.auto, false),
+				d(2, 14, 2, 16, XMLSchemaErrorCode.cvc_assertions_valid_union_elem), //
+				d(2, 14, 2, 16, XMLSchemaErrorCode.cvc_datatype_valid_1_2_3), //
+				d(2, 14, 2, 16, XMLSchemaErrorCode.cvc_type_3_1_3));
+	}
+
+	@Test
+	public void cachedGrammarsDependOnVersion() throws Exception {
+		XMLLanguageService xmlLanguageService = new XMLLanguageService();
+		String xml = String.format(INVALID_RANGE, "assert-without-vc.xsd");
+		ContentModelSettings settings10 = settings(SchemaVersion.v1_0, false);
+		settings10.setUseCache(true);
+		ContentModelSettings settings11 = settings(SchemaVersion.v1_1, false);
+		settings11.setUseCache(true);
+		XMLAssert.testDiagnosticsFor(xmlLanguageService, xml, null, null, null, true, settings10, ERROR_IN_SCHEMA);
+		XMLAssert.testDiagnosticsFor(xmlLanguageService, xml, null, null, null, true, settings11, ASSERTION_FAILED);
+		XMLAssert.testDiagnosticsFor(xmlLanguageService, xml, null, null, null, true, settings10, ERROR_IN_SCHEMA);
+	}
+
+	@Test
+	public void typeAlternative() throws Exception {
+		// See https://github.com/redhat-developer/vscode-xml/issues/783
+		// See https://github.com/redhat-developer/vscode-xml/issues/1092
+		testDiagnosticsFor(String.format(INVALID_NUMBER, "alternative.xsd"), settings(SchemaVersion.auto, false),
+				d(2, 15, 2, 18, XMLSchemaErrorCode.cvc_pattern_valid), //
+				d(0, 1, 0, 6, XMLSchemaErrorCode.cvc_complex_type_2_2));
+	}
+
+	@Test
+	public void typeAlternativeWithXPathSubset() throws Exception {
+		testDiagnosticsFor(String.format(INVALID_NUMBER, "alternative-full-xpath.xsd"),
+				settings(SchemaVersion.auto, false), //
+				d(1, 31, 1, 88, (IXMLErrorCode) null));
+	}
+
+	@Test
+	public void typeAlternativeWithFullXPath() throws Exception {
+		testDiagnosticsFor(String.format(INVALID_NUMBER, "alternative-full-xpath.xsd"),
+				settings(SchemaVersion.auto, true), //
+				d(2, 15, 2, 18, XMLSchemaErrorCode.cvc_pattern_valid), //
+				d(0, 1, 0, 6, XMLSchemaErrorCode.cvc_complex_type_2_2));
+	}
+
+	@Test
+	public void allWithUnboundedElement() throws Exception {
+		// See https://github.com/eclipse-lemminx/lemminx/issues/363
+		testXSDDiagnosticsFor(readXSD("all-unbounded.xsd"), settings(SchemaVersion.auto, false));
+		String xml = "<message xmlns:xsi=\"http://www.w3.org/2001/XMLSchema-instance\"\r\n" + //
+				"	xsi:noNamespaceSchemaLocation=\"src/test/resources/xsd/xsd11/all-unbounded.xsd\">\r\n" + //
+				"	<bcc>a</bcc>\r\n" + //
+				"	<to>b</to>\r\n" + //
+				"	<bcc>c</bcc>\r\n" + //
+				"</message>";
+		testDiagnosticsFor(xml, settings(SchemaVersion.auto, false));
+	}
+
+	@Test
+	public void groupInAll() throws Exception {
+		// See https://github.com/redhat-developer/vscode-xml/issues/222
+		testXSDDiagnosticsFor(readXSD("all-group.xsd"), settings(SchemaVersion.auto, false));
+		String xml = "<person xmlns:xsi=\"http://www.w3.org/2001/XMLSchema-instance\"\r\n" + //
+				"	xsi:noNamespaceSchemaLocation=\"src/test/resources/xsd/xsd11/all-group.xsd\">\r\n" + //
+				"	<email>a</email>\r\n" + //
+				"	<name>b</name>\r\n" + //
+				"	<phone>c</phone>\r\n" + //
+				"</person>";
+		testDiagnosticsFor(xml, settings(SchemaVersion.auto, false));
+	}
+
+	@Test
+	public void identityConstraintReference() throws Exception {
+		// See https://github.com/redhat-developer/vscode-xml/issues/1031
+		testXSDDiagnosticsFor(readXSD("unique-ref.xsd"), settings(SchemaVersion.auto, false));
+		// The constraint referenced in second applies to its items too
+		String xml = "<lists xmlns:xsi=\"http://www.w3.org/2001/XMLSchema-instance\"\r\n" + //
+				"	xsi:noNamespaceSchemaLocation=\"src/test/resources/xsd/xsd11/unique-ref.xsd\">\r\n" + //
+				"	<first><item id=\"a\" /></first>\r\n" + //
+				"	<second><item id=\"b\" /><item id=\"b\" /></second>\r\n" + //
+				"</lists>";
+		testDiagnosticsFor(xml, settings(SchemaVersion.auto, false),
+				d(3, 33, 3, 36, XMLSchemaErrorCode.DuplicateUnique));
+	}
+
+	@Test
+	public void completionWithVcMinVersion() throws Exception {
+		String xml = "<range xmlns:xsi=\"http://www.w3.org/2001/XMLSchema-instance\"\r\n" + //
+				"	xsi:noNamespaceSchemaLocation=\"xsd/xsd11/assert.xsd\"\r\n" + //
+				"	| />";
+		XMLAssert.testCompletionFor(xml, null, "src/test/resources/range.xml", null, new CompletionItem("min"),
+				new CompletionItem("max"));
+	}
+
+	@Test
+	public void completionInAllWithWildcard() throws Exception {
+		String xml = "<person xmlns:xsi=\"http://www.w3.org/2001/XMLSchema-instance\"\r\n" + //
+				"	xsi:noNamespaceSchemaLocation=\"xsd/xsd11/all-wildcard.xsd\">\r\n" + //
+				"	<phone />\r\n" + //
+				"	|\r\n" + //
+				"</person>";
+		XMLAssert.testCompletionFor(xml, null, "src/test/resources/person.xml", null, new CompletionItem("name"),
+				new CompletionItem("phone"));
+	}
+
+	@Test
+	public void xsdWithVcMinVersion() throws Exception {
+		testXSDDiagnosticsFor(readXSD("assert.xsd"), settings(SchemaVersion.auto, false));
+	}
+
+	@Test
+	public void xsdWithoutVcMinVersion() throws Exception {
+		testXSDDiagnosticsFor(readXSD("assert-without-vc.xsd"), settings(SchemaVersion.auto, false),
+				d(6, 4, 6, 13, XSDErrorCode.s4s_elt_invalid_content_1));
+	}
+
+	@Test
+	public void xsdWithVersion10() throws Exception {
+		testXSDDiagnosticsFor(readXSD("assert.xsd"), settings(SchemaVersion.v1_0, false),
+				d(1, 1, 1, 10, XSDErrorCode.src_cip_2));
+	}
+
+	@Test
+	public void xsdWithVersion11() throws Exception {
+		testXSDDiagnosticsFor(readXSD("assert-without-vc.xsd"), settings(SchemaVersion.v1_1, false));
+	}
+
+	@Test
+	public void xsdTypeAlternativeWithXPathSubset() throws Exception {
+		testXSDDiagnosticsFor(readXSD("alternative-full-xpath.xsd"), settings(SchemaVersion.auto, false),
+				d(18, 23, 18, 50, XSDErrorCode.c_cta_xpath));
+	}
+
+	@Test
+	public void xsdTypeAlternativeWithoutTestNotLast() throws Exception {
+		String xsd = "<xs:schema xmlns:xs=\"http://www.w3.org/2001/XMLSchema\"\r\n" + //
+				"	xmlns:vc=\"http://www.w3.org/2007/XMLSchema-versioning\" vc:minVersion=\"1.1\">\r\n" + //
+				"	<xs:element name=\"value\">\r\n" + //
+				"		<xs:alternative type=\"xs:string\" />\r\n" + //
+				"		<xs:alternative test=\"@kind = 'number'\" type=\"xs:integer\" />\r\n" + //
+				"	</xs:element>\r\n" + //
+				"</xs:schema>";
+		testXSDDiagnosticsFor(xsd, settings(SchemaVersion.auto, false),
+				d(2, 2, 2, 12, XSDErrorCode.src_element_5));
+	}
+
+	@Test
+	public void xsdTypeAlternativeWithFullXPath() throws Exception {
+		testXSDDiagnosticsFor(readXSD("alternative-full-xpath.xsd"), settings(SchemaVersion.auto, true));
+	}
+
+	private static String readXSD(String name) throws Exception {
+		return new String(Files.readAllBytes(Paths.get("src/test/resources/xsd/xsd11", name)), StandardCharsets.UTF_8);
+	}
+
+	private static ContentModelSettings settings(SchemaVersion version, boolean fullXPathForTypeAlternatives) {
+		ContentModelSettings settings = new ContentModelSettings();
+		settings.setUseCache(false);
+		XMLValidationRootSettings validation = new XMLValidationRootSettings();
+		validation.setNoGrammar("ignore");
+		validation.getSchema().setVersion(version);
+		validation.getSchema().setFullXPathForTypeAlternatives(fullXPathForTypeAlternatives);
+		settings.setValidation(validation);
+		return settings;
+	}
+
+	private static void testDiagnosticsFor(String xml, ContentModelSettings settings, Diagnostic... expected) {
+		XMLAssert.testDiagnosticsFor(xml, null, null, null, true, settings, expected);
+	}
+
+	private static void testXSDDiagnosticsFor(String xsd, ContentModelSettings settings, Diagnostic... expected) {
+		XMLAssert.testDiagnosticsFor(xsd, null, null, "test.xsd", true, settings, expected);
+	}
+}

@@ -99,8 +99,8 @@ of problems processing the schema using various tools
     so the Schema for schemas needs to be imported. We use the XSD 1.1 version.
 -->
 
-  <xs:import namespace="http://www.w3.org/2001/XMLSchema"
-             schemaLocation="http://www.w3.org/TR/xmlschema11-1/XMLSchema.xsd"/>
+  <xs:import namespace="http://www.w3.org/2001/XMLSchema"/>
+  <!--schemaLocation="http://www.w3.org/TR/xmlschema11-1/XMLSchema.xsd"-->
 
   <!-- ++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++ -->
   <xs:annotation>

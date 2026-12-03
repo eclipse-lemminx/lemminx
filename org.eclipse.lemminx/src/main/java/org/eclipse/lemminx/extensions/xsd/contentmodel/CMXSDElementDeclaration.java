@@ -12,6 +12,8 @@
  */
 package org.eclipse.lemminx.extensions.xsd.contentmodel;
 
+import java.lang.reflect.InvocationTargetException;
+import java.lang.reflect.Method;
 import java.util.ArrayList;
 import java.util.Collection;
 import java.util.Collections;
@@ -27,6 +29,7 @@ import org.apache.xerces.impl.dv.xs.XSSimpleTypeDecl;
 import org.apache.xerces.impl.xs.SchemaGrammar;
 import org.apache.xerces.impl.xs.SubstitutionGroupHandler;
 import org.apache.xerces.impl.xs.XSComplexTypeDecl;
+import org.apache.xerces.impl.xs.XSElementDeclHelper;
 import org.apache.xerces.impl.xs.models.CMBuilder;
 import org.apache.xerces.impl.xs.models.CMNodeFactory;
 import org.apache.xerces.impl.xs.models.XSCMValidator;
@@ -60,6 +63,16 @@ import org.w3c.dom.NodeList;
  *
  */
 public class CMXSDElementDeclaration implements CMElementDeclaration {
+
+	// xmlschema11-parser, which supports XML Schema 1.1, changed some methods of
+	// the content models of Xerces-J 2.12.2
+
+	private static final Method SET_SCHEMA_VERSION = findMethod(CMBuilder.class, "setSchemaVersion", short.class);
+
+	private static final Method ONE_TRANSITION = findOneTransition();
+
+	// Constants.SCHEMA_VERSION_1_1 with XML Schema 1.1 support
+	private static final short SCHEMA_VERSION_1_1 = 4;
 
 	private static final short PC_UNKWOWN = -1;
 
@@ -176,6 +189,11 @@ public class CMXSDElementDeclaration implements CMElementDeclaration {
 
 			// Initialize Xerces validator
 			CMBuilder cmBuilder = new CMBuilder(new CMNodeFactory());
+			if (document.isXSD11()) {
+				// The content models of XML Schema 1.1 accept more particles, like xs:any in
+				// xs:all
+				invoke(SET_SCHEMA_VERSION, cmBuilder, SCHEMA_VERSION_1_1);
+			}
 			XSCMValidator validator = ((XSComplexTypeDecl) typeDefinition).getContentModel(cmBuilder);
 			if (validator == null) {
 				return Collections.emptyList();
@@ -204,7 +222,9 @@ public class CMXSDElementDeclaration implements CMElementDeclaration {
 			// Schema constraint
 			int[] states = validator.startContentModel();
 			for (QName elementName : qNames) {
-				Object decl = validator.oneTransition(elementName, states, handler);
+				Object decl = ONE_TRANSITION.getParameterCount() == 4
+						? invoke(ONE_TRANSITION, validator, elementName, states, handler, document)
+						: invoke(ONE_TRANSITION, validator, elementName, states, handler);
 				if (decl == null) {
 					if (isAllGroup) {
 						// For xs:all, skip invalid/unknown elements (e.g. typos) so that
@@ -794,6 +814,39 @@ public class CMXSDElementDeclaration implements CMElementDeclaration {
 				document.collectElement(elementDecl, elements);
 			}
 			break;
+		}
+	}
+
+	private static Method findOneTransition() {
+		Method method = findMethod(XSCMValidator.class, "oneTransition", QName.class, int[].class,
+				SubstitutionGroupHandler.class, XSElementDeclHelper.class);
+		return method != null ? method
+				: findMethod(XSCMValidator.class, "oneTransition", QName.class, int[].class,
+						SubstitutionGroupHandler.class);
+	}
+
+	private static Method findMethod(Class<?> type, String name, Class<?>... parameterTypes) {
+		try {
+			return type.getMethod(name, parameterTypes);
+		} catch (NoSuchMethodException e) {
+			return null;
+		}
+	}
+
+	private static Object invoke(Method method, Object target, Object... args) {
+		try {
+			return method.invoke(target, args);
+		} catch (InvocationTargetException e) {
+			Throwable cause = e.getCause();
+			if (cause instanceof RuntimeException) {
+				throw (RuntimeException) cause;
+			}
+			if (cause instanceof Error) {
+				throw (Error) cause;
+			}
+			throw new IllegalStateException(cause);
+		} catch (IllegalAccessException e) {
+			throw new IllegalStateException(e);
 		}
 	}
 }

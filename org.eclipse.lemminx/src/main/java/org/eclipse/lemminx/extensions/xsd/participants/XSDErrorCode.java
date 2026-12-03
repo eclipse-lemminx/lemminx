@@ -250,6 +250,53 @@ public enum XSDErrorCode implements IXMLErrorCode {
 	src_single_facet_value("src-single-facet-value"), //
 	src_union_memberTypes_or_simpleTypes("src-union-memberTypes-or-simpleTypes"), //
 
+	// ---------- XML Schema 1.1 ----------
+
+	c_cta_xpath("c-cta-xpath"), //
+	c_cta_xpath_b("c-cta-xpath-b"), //
+	c_cta_xpath_serr("c-cta-xpath-serr"), //
+	cos_all_limited_1_3("cos-all-limited.1.3"), //
+	cos_all_limited_2_xs11("cos-all-limited.2-xs11"), //
+	cos_content_act_restrict_5_3("cos-content-act-restrict.5.3"), //
+	cos_ct_extends_1_4_3_2_2_3("cos-ct-extends.1.4.3.2.2.3"), //
+	cos_ct_extends_1_4_3_2_2_3_3("cos-ct-extends.1.4.3.2.2.3.3"), //
+	cos_ct_extends_1_4_3_2_2_3_4("cos-ct-extends.1.4.3.2.2.3.4"), //
+	cos_element_consistent_4_b("cos-element-consistent.4.b"), //
+	cos_particle_extends_3_1("cos-particle-extends.3.1"), //
+	cvc_xpath_3_13_4_2a("cvc-xpath.3.13.4.2a"), //
+	cvc_xpath_3_13_4_2b("cvc-xpath.3.13.4.2b"), //
+	e_props_correct_7("e-props-correct.7"), //
+	maxScale_valid_restriction("maxScale-valid-restriction"), //
+	minScale_totalDigits("minScale-totalDigits"), //
+	minScale_valid_restriction("minScale-valid-restriction"), //
+	src_assert_3_13_1("src-assert.3.13.1"), //
+	src_attribute_5("src-attribute.5"), //
+	src_attribute_6_2("src-attribute.6.2"), //
+	src_attribute_6_3_1("src-attribute.6.3.1"), //
+	src_attribute_6_3_2("src-attribute.6.3.2"), //
+	src_cip_1("src-cip.1"), //
+	src_cip_2("src-cip.2"), //
+	src_ct_6("src-ct.6"), //
+	src_ct_7("src-ct.7"), //
+	src_ct11_3("src-ct11.3"), //
+	src_ct11_4("src-ct11.4"), //
+	src_element_4_2("src-element.4.2"), //
+	src_element_4_3_1("src-element.4.3.1"), //
+	src_element_4_3_2("src-element.4.3.2"), //
+	src_element_5("src-element.5"), //
+	src_identity_constraint_1("src-identity-constraint.1"), //
+	src_identity_constraint_5("src-identity-constraint.5"), //
+	src_override_collision_1("src-override-collision.1"), //
+	src_override_collision_2("src-override-collision.2"), //
+	src_override_2_1("src-override.2.1"), //
+	src_type_alternative_3_12_13_1("src-type-alternative.3.12.13.1"), //
+	src_type_alternative_3_12_13_2("src-type-alternative.3.12.13.2"), //
+	src_wildcard_1("src-wildcard.1"), //
+	st_props_correct_1("st-props-correct.1"), //
+	timezone_valid_restriction("timezone-valid-restriction"), //
+	wc_props_correct_2("wc-props-correct.2"), //
+	wc_props_correct_4("wc-props-correct.4"), //
+
 	// ---------- Other ----------
 
 	c_fields_xpaths("c-fields-xpaths"), //
@@ -401,6 +448,25 @@ public enum XSDErrorCode implements IXMLErrorCode {
 		case src_import_3_2:
 			return XMLPositionUtility.selectChildNodeAttributeValueFromGivenNameAt(XSDUtils.XS_IMPORT_TAG,
 					XSDUtils.SCHEMA_LOCATION_ATTR, offset, document);
+
+		// ---------- Select attribute value, or start tag name if it's missing ----------
+
+		case c_cta_xpath:
+		case c_cta_xpath_b:
+		case c_cta_xpath_serr:
+		case cvc_xpath_3_13_4_2a:
+		case cvc_xpath_3_13_4_2b:
+			return selectAttributeValueOrStartTagName("test", offset, document);
+		case e_props_correct_7:
+			return selectAttributeValueOrStartTagName(XSDUtils.TYPE_ATTR, offset, document);
+		case src_identity_constraint_5:
+			return selectAttributeValueOrStartTagName("ref", offset, document);
+
+		// ---------- Select root start tag ----------
+
+		case src_cip_2:
+			// The whole XSD is ignored
+			return XMLPositionUtility.selectRootStartTag(document);
 
 		// ---------- All other errors: select start tag name ----------
 
@@ -667,10 +733,54 @@ public enum XSDErrorCode implements IXMLErrorCode {
 		case FixedFacetValue:
 		case InvalidRegex:
 		case PublicSystemOnNotation:
+		case cos_all_limited_1_3:
+		case cos_all_limited_2_xs11:
+		case cos_content_act_restrict_5_3:
+		case cos_ct_extends_1_4_3_2_2_3:
+		case cos_ct_extends_1_4_3_2_2_3_3:
+		case cos_ct_extends_1_4_3_2_2_3_4:
+		case cos_element_consistent_4_b:
+		case cos_particle_extends_3_1:
+		case maxScale_valid_restriction:
+		case minScale_totalDigits:
+		case minScale_valid_restriction:
+		case src_assert_3_13_1:
+		case src_attribute_5:
+		case src_attribute_6_2:
+		case src_attribute_6_3_1:
+		case src_attribute_6_3_2:
+		case src_cip_1:
+		case src_ct_6:
+		case src_ct_7:
+		case src_ct11_3:
+		case src_ct11_4:
+		case src_element_4_2:
+		case src_element_4_3_1:
+		case src_element_4_3_2:
+		case src_element_5:
+		case src_identity_constraint_1:
+		case src_override_collision_1:
+		case src_override_collision_2:
+		case src_override_2_1:
+		case src_type_alternative_3_12_13_1:
+		case src_type_alternative_3_12_13_2:
+		case src_wildcard_1:
+		case st_props_correct_1:
+		case timezone_valid_restriction:
+		case wc_props_correct_2:
+		case wc_props_correct_4:
 			return XMLPositionUtility.selectStartTagName(offset, document);
 		}
 
 		return null;
+	}
+
+	private static Range selectAttributeValueOrStartTagName(String attrName, int offset, DOMDocument document) {
+		Range range = XMLPositionUtility.selectAttributeValueAt(attrName, offset, document);
+		if (range != null) {
+			return range;
+		}
+		return XMLPositionUtility.selectStartTagName(offset, document);
 	}
 
 	public static void registerCodeActionParticipants(Map<String, ICodeActionParticipant> codeActions) {

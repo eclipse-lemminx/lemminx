@@ -87,6 +87,23 @@
 		}]
 	},
 	{
+		"name": "org.apache.xerces.impl.xs.models.CMBuilder",
+		"methods": [{
+			"name": "setSchemaVersion",
+			"parameterTypes": ["short"]
+		}]
+	},
+	{
+		"name": "org.apache.xerces.impl.xs.models.XSCMValidator",
+		"methods": [{
+			"name": "oneTransition",
+			"parameterTypes": ["org.apache.xerces.xni.QName", "int[]", "org.apache.xerces.impl.xs.SubstitutionGroupHandler"]
+		}, {
+			"name": "oneTransition",
+			"parameterTypes": ["org.apache.xerces.xni.QName", "int[]", "org.apache.xerces.impl.xs.SubstitutionGroupHandler", "org.apache.xerces.impl.xs.XSElementDeclHelper"]
+		}]
+	},
+	{
 		"name": "org.apache.xerces.parsers.ObjectFactory"
 	},
 	{
@@ -511,6 +528,10 @@
 	},
 	{
 		"name": "org.eclipse.lemminx.extensions.contentmodel.settings.SchemaEnabled",
+		"allDeclaredFields": true
+	},
+	{
+		"name": "org.eclipse.lemminx.extensions.contentmodel.settings.SchemaVersion",
 		"allDeclaredFields": true
 	},
 	{
