@@ -1,0 +1,27 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<xs:schema xmlns:xs="http://www.w3.org/2001/XMLSchema"
+	xmlns:vc="http://www.w3.org/2007/XMLSchema-versioning" vc:minVersion="1.1"
+	xmlns:t="urn:test" targetNamespace="urn:test">
+	<xs:simpleType name="codeType">
+		<xs:restriction base="xs:string">
+			<xs:assertion test="string-length($value) = 3" />
+		</xs:restriction>
+	</xs:simpleType>
+	<xs:simpleType name="small">
+		<xs:union>
+			<xs:simpleType>
+				<xs:restriction base="xs:integer">
+					<xs:assertion test="$value lt 10" />
+				</xs:restriction>
+			</xs:simpleType>
+		</xs:union>
+	</xs:simpleType>
+	<xs:element name="code">
+		<xs:complexType>
+			<xs:attribute name="value" type="xs:string" />
+			<xs:attribute name="value" form="qualified" type="t:codeType" />
+			<xs:attribute name="size" type="xs:string" />
+			<xs:attribute name="size" form="qualified" type="t:small" />
+		</xs:complexType>
+	</xs:element>
+</xs:schema>
