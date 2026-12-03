@@ -178,9 +178,7 @@ public class XMLSchema11DiagnosticsTest extends AbstractCacheBasedTest {
 				"	xmlns:n=\"20\">20</number>";
 		testDiagnosticsFor(xml, settings(SchemaVersion.auto, false),
 				d(2, 14, 2, 16, XMLSchemaErrorCode.cvc_assertions_valid_union_elem), //
-				// cvc-datatype-valid.1.2.3 doesn't tell the element, so it is selected by
-				// value
-				d(2, 9, 2, 13, XMLSchemaErrorCode.cvc_datatype_valid_1_2_3), //
+				d(2, 14, 2, 16, XMLSchemaErrorCode.cvc_datatype_valid_1_2_3), //
 				d(2, 14, 2, 16, XMLSchemaErrorCode.cvc_type_3_1_3));
 	}
 
