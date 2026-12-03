@@ -23,6 +23,7 @@ import org.apache.xerces.xni.XMLLocator;
 import org.eclipse.lemminx.dom.DOMAttr;
 import org.eclipse.lemminx.dom.DOMDocument;
 import org.eclipse.lemminx.dom.DOMElement;
+import org.eclipse.lemminx.dom.DOMNode;
 import org.eclipse.lemminx.dom.DOMRange;
 import org.eclipse.lemminx.dom.NoNamespaceSchemaLocation;
 import org.eclipse.lemminx.dom.SchemaLocation;
@@ -350,12 +351,11 @@ public enum XMLSchemaErrorCode implements IXMLErrorCode {
 
 			case cvc_assertions_valid_union_attr: {
 				// Other attributes may have the same value
-				String attrName = getString(arguments[1]);
-				Range range = XMLPositionUtility.selectAttributeValueAt(attrName, offset, document);
+				String attrValue = getString(arguments[0]);
+				Range range = selectAttributeValueByLocalName(getString(arguments[1]), attrValue, offset, document);
 				if (range != null) {
 					return range;
 				}
-				String attrValue = getString(arguments[0]);
 				return XMLPositionUtility.selectAttributeValueFromGivenValue(attrValue, offset, document);
 			}
 
@@ -368,7 +368,8 @@ public enum XMLSchemaErrorCode implements IXMLErrorCode {
 					if (arguments[3] == null) {
 						return selectElementValue(offset, document);
 					}
-					Range range = XMLPositionUtility.selectAttributeValueAt(getString(arguments[3]), offset, document);
+					Range range = selectAttributeValueByLocalName(getString(arguments[3]), getString(arguments[0]),
+							offset, document);
 					if (range != null) {
 						return range;
 					}
@@ -548,6 +549,24 @@ public enum XMLSchemaErrorCode implements IXMLErrorCode {
 				&& sharedSettings.getWorkspaceSettings().isResourceOperationSupported(ResourceOperationKind.Create)) {
 			codeActions.put(schema_reference_4.getCode(), new schema_reference_4CodeAction());
 		}
+	}
+
+	// The parser tells the local name of the attribute: when other attributes have
+	// it too, the one with the reported value is preferred
+	private static Range selectAttributeValueByLocalName(String localName, String value, int offset,
+			DOMDocument document) {
+		DOMNode element = document.findNodeAt(offset);
+		if (element == null || !element.hasAttributes()) {
+			return null;
+		}
+		DOMAttr found = null;
+		for (DOMAttr attr : element.getAttributeNodes()) {
+			if (!attr.isXmlns() && attr.getLocalName().equals(localName)
+					&& (found == null || attr.getValue() != null && attr.getValue().equals(value))) {
+				found = attr;
+			}
+		}
+		return XMLPositionUtility.selectAttributeValue(found);
 	}
 
 	private static Range selectElementValue(int offset, DOMDocument document) {

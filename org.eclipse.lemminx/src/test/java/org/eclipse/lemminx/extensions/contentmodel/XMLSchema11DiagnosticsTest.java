@@ -134,6 +134,16 @@ public class XMLSchema11DiagnosticsTest extends AbstractCacheBasedTest {
 	}
 
 	@Test
+	public void assertionFacetOnQualifiedAttribute() throws Exception {
+		// The unqualified attribute has the same local name, but it is valid
+		String xml = "<t:code xmlns:t=\"urn:test\" xmlns:xsi=\"http://www.w3.org/2001/XMLSchema-instance\"\r\n" + //
+				"	xsi:schemaLocation=\"urn:test src/test/resources/xsd/xsd11/assertion-qualified.xsd\"\r\n" + //
+				"	value=\"xyz\" t:value=\"abcd\" />";
+		testDiagnosticsFor(xml, settings(SchemaVersion.auto, false),
+				d(2, 21, 2, 27, XMLSchemaErrorCode.cvc_assertions_valid));
+	}
+
+	@Test
 	public void assertionOnUnionAttribute() throws Exception {
 		// The value of the second attribute is the same, but it is valid
 		String xml = "<pair xmlns:xsi=\"http://www.w3.org/2001/XMLSchema-instance\"\r\n" + //
@@ -145,6 +155,19 @@ public class XMLSchema11DiagnosticsTest extends AbstractCacheBasedTest {
 				// value
 				d(2, 19, 2, 23, XMLSchemaErrorCode.cvc_datatype_valid_1_2_3), //
 				d(2, 7, 2, 11, XMLSchemaErrorCode.cvc_attribute_3));
+	}
+
+	@Test
+	public void assertionOnQualifiedUnionAttribute() throws Exception {
+		// The unqualified attribute has the same local name, but it is valid
+		String xml = "<t:code xmlns:t=\"urn:test\" xmlns:xsi=\"http://www.w3.org/2001/XMLSchema-instance\"\r\n" + //
+				"	xsi:schemaLocation=\"urn:test src/test/resources/xsd/xsd11/assertion-qualified.xsd\"\r\n" + //
+				"	size=\"5\" t:size=\"20\" />";
+		testDiagnosticsFor(xml, settings(SchemaVersion.auto, false),
+				d(2, 17, 2, 21, XMLSchemaErrorCode.cvc_assertions_valid_union_attr), //
+				d(2, 17, 2, 21, XMLSchemaErrorCode.cvc_datatype_valid_1_2_3), //
+				// cvc-attribute.3 is selected by name, without the prefix
+				d(2, 6, 2, 9, XMLSchemaErrorCode.cvc_attribute_3));
 	}
 
 	@Test
