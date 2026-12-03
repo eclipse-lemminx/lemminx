@@ -2253,11 +2253,89 @@ public class XMLAssert {
 	}
 
 	public static LinkedEditingRanges le(Range... ranges) {
-		return new LinkedEditingRanges(Arrays.asList(ranges), "[^\\s>]+");
+		return new LinkedEditingRanges(Arrays.asList(ranges), "[^\\s/>]+");
 	}
 
 	public static LinkedEditingRanges le(String wordPattern, Range... ranges) {
 		return new LinkedEditingRanges(Arrays.asList(ranges), wordPattern);
+	}
+
+	/**
+	 * Simulates how an LSP client applies linked editing when the user types a
+	 * single character at the cursor: the client mirrors the edit into every
+	 * linked range at the same relative offset, but only when the typed
+	 * character matches the word pattern returned by the server; otherwise the
+	 * character is only inserted where the user actually typed it.
+	 *
+	 * This complements {@link #testLinkedEditingFor} (which only asserts the
+	 * ranges/word pattern returned by the server) by asserting the resulting
+	 * text a client would actually produce, which is what matters to the user.
+	 *
+	 * @param xml       the XML content with the cursor marked by '|'.
+	 * @param typedChar the character the user types at the cursor.
+	 * @param expected  the expected document text after the simulated edit.
+	 */
+	public static void testLinkedEditingTypeChar(String xml, char typedChar, String expected)
+			throws BadLocationException {
+		int offset = xml.indexOf('|');
+		String value = xml.substring(0, offset) + xml.substring(offset + 1);
+
+		TextDocument document = new TextDocument(value, "test://test/test.xml");
+		Position position = document.positionAt(offset);
+
+		XMLLanguageService xmlLanguageService = new XMLLanguageService();
+		DOMDocument xmlDocument = DOMParser.getInstance().parse(document,
+				xmlLanguageService.getResolverExtensionManager());
+		xmlLanguageService.setDocumentProvider((uri) -> xmlDocument);
+
+		LinkedEditingRanges ranges = xmlLanguageService.findLinkedEditingRanges(xmlDocument, position, () -> {
+		});
+
+		String actual = simulateClientTypeChar(document, offset, typedChar, ranges);
+		assertEquals(expected, actual);
+	}
+
+	private static String simulateClientTypeChar(TextDocument document, int cursorOffset, char typedChar,
+			LinkedEditingRanges ranges) throws BadLocationException {
+		String value = document.getText();
+		if (ranges == null) {
+			return insertAt(value, cursorOffset, typedChar);
+		}
+
+		List<Range> linkedRanges = ranges.getRanges();
+		Range activeRange = null;
+		for (Range range : linkedRanges) {
+			int start = document.offsetAt(range.getStart());
+			int end = document.offsetAt(range.getEnd());
+			if (cursorOffset >= start && cursorOffset <= end) {
+				activeRange = range;
+				break;
+			}
+		}
+		if (activeRange == null || !String.valueOf(typedChar).matches(ranges.getWordPattern())) {
+			// Cursor outside any linked range, or the typed character doesn't match
+			// the word pattern -> no mirroring, plain edit at the cursor only.
+			return insertAt(value, cursorOffset, typedChar);
+		}
+
+		int relativeOffset = cursorOffset - document.offsetAt(activeRange.getStart());
+		List<Integer> insertOffsets = new ArrayList<>();
+		for (Range range : linkedRanges) {
+			insertOffsets.add(document.offsetAt(range.getStart()) + relativeOffset);
+		}
+		// Insert from the rightmost offset first so earlier insertions don't shift
+		// the offsets of the ones still to be applied.
+		insertOffsets.sort(Collections.reverseOrder());
+
+		StringBuilder result = new StringBuilder(value);
+		for (int insertOffset : insertOffsets) {
+			result.insert(insertOffset, typedChar);
+		}
+		return result.toString();
+	}
+
+	private static String insertAt(String value, int offset, char c) {
+		return value.substring(0, offset) + c + value.substring(offset);
 	}
 
 	// ------------------- Generator assert

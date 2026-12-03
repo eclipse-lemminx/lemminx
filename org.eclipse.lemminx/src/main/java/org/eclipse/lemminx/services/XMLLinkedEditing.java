@@ -36,7 +36,7 @@ import org.eclipse.lsp4j.jsonrpc.CancelChecker;
  */
 class XMLLinkedEditing {
 
-	private static final String WORD_PATTERN = "[^\\s>]+";
+	private static final String WORD_PATTERN = "[^\\s/>]+";
 
 	private static Logger LOGGER = Logger.getLogger(XMLLinkedEditing.class.getName());
 
@@ -83,7 +83,7 @@ class XMLLinkedEditing {
 
 			if (node.isElement()) {
 				DOMElement element = (DOMElement) node;
-				if (!(element.isOrphanEndTag() || !element.hasEndTag())) {
+				if (hasMatchingTags(element)) {
 					int offset = request.getOffset();
 					if (element.isInStartTag(offset) || element.isInEndTag(offset, true)) {
 						ranges.addAll(Arrays.asList(XMLPositionUtility.selectStartTagName(element),
@@ -98,10 +98,48 @@ class XMLLinkedEditing {
 			// fails.
 			// Ex : <foo.bar></foo.bar> fails without the word pattern which allows any
 			// characters except spaces.
+			// '/' is excluded on purpose: it is never a valid XML name character, and
+			// including it let the client mirror a typed '/' into both linked ranges.
+			// Ex : <foo|></foo> + typing '/' (to self-close) used to produce
+			// <foo/></foo/> instead of <foo/></foo> because '/' matched the pattern
+			// right at the edge of the start tag name range.
 			return !ranges.isEmpty() ? new LinkedEditingRanges(ranges, WORD_PATTERN) : null;
 		} catch (BadLocationException e) {
 			LOGGER.log(Level.SEVERE, "In XMLLinkedEditing, position error", e);
 		}
 		return null;
+	}
+
+	/**
+	 * Check if the element has matching start and end tags.
+	 *
+	 * Returns true only for elements with both a start tag and a matching end tag.
+	 * Excludes:
+	 * - Self-closing tags: <foo/> (no end tag)
+	 * - Orphan end tags: </foo> (no start tag)
+	 *
+	 * @param element the DOM element to check
+	 * @return true if the element has matching start and end tags
+	 */
+	private static boolean hasMatchingTags(DOMElement element) {
+		// Element must not be self-closed
+		// Use case: <foo/>  -> false (self-closing, no end tag)
+		// Use case: <foo|/> -> false (typing / after foo name creates self-closed)
+		if (element.isSelfClosed()) {
+			return false;
+		}
+		// Element must have an end tag
+		// Use case: <div|>   -> false (unclosed element, no end tag)
+		if (!element.hasEndTag()) {
+			return false;
+		}
+		// Element must not be an orphan end tag
+		// Use case: </foo> without matching <foo> -> false (orphan)
+		// Use case: <div></|   -> false (incomplete closing tag)
+		if (element.isOrphanEndTag()) {
+			return false;
+		}
+		// Valid case: <foo|></foo> -> true (proper matching pair)
+		return true;
 	}
 }
