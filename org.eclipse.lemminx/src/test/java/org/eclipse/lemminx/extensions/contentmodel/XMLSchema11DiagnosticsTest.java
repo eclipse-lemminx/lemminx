@@ -99,6 +99,16 @@ public class XMLSchema11DiagnosticsTest extends AbstractCacheBasedTest {
 				"	xsi:noNamespaceSchemaLocation=\"src/test/resources/xsd/xsd11/assertion-facet.xsd\"\r\n" + //
 				"	value=\"abcd\" />";
 		testDiagnosticsFor(xml, settings(SchemaVersion.auto, false),
+				d(2, 7, 2, 13, XMLSchemaErrorCode.cvc_assertions_valid));
+	}
+
+	@Test
+	public void assertionFacetAndAssert() throws Exception {
+		// The error of xs:assert is kept, the one that repeats the xs:assertion is not
+		String xml = "<code xmlns:xsi=\"http://www.w3.org/2001/XMLSchema-instance\"\r\n" + //
+				"	xsi:noNamespaceSchemaLocation=\"src/test/resources/xsd/xsd11/assertion-facet.xsd\"\r\n" + //
+				"	value=\"abcd\" other=\"none\" />";
+		testDiagnosticsFor(xml, settings(SchemaVersion.auto, false),
 				d(2, 7, 2, 13, XMLSchemaErrorCode.cvc_assertions_valid), //
 				d(0, 1, 0, 5, XMLSchemaErrorCode.cvc_assertion));
 	}
@@ -110,8 +120,7 @@ public class XMLSchema11DiagnosticsTest extends AbstractCacheBasedTest {
 				"	xsi:noNamespaceSchemaLocation=\"src/test/resources/xsd/xsd11/assertion-facet.xsd\"\r\n" + //
 				"	value=\"abcd\" other=\"abcd\" />";
 		testDiagnosticsFor(xml, settings(SchemaVersion.auto, false),
-				d(2, 7, 2, 13, XMLSchemaErrorCode.cvc_assertions_valid), //
-				d(0, 1, 0, 5, XMLSchemaErrorCode.cvc_assertion));
+				d(2, 7, 2, 13, XMLSchemaErrorCode.cvc_assertions_valid));
 	}
 
 	@Test
@@ -121,8 +130,7 @@ public class XMLSchema11DiagnosticsTest extends AbstractCacheBasedTest {
 				"	xsi:noNamespaceSchemaLocation=\"src/test/resources/xsd/xsd11/assertion-facet.xsd\"\r\n" + //
 				"	xmlns:n=\"abcd\">abcd</label>";
 		testDiagnosticsFor(xml, settings(SchemaVersion.auto, false),
-				d(2, 16, 2, 20, XMLSchemaErrorCode.cvc_assertions_valid), //
-				d(0, 1, 0, 6, XMLSchemaErrorCode.cvc_assertion));
+				d(2, 16, 2, 20, XMLSchemaErrorCode.cvc_assertions_valid));
 	}
 
 	@Test

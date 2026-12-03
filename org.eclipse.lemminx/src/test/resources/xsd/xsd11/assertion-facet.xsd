@@ -10,6 +10,7 @@
 		<xs:complexType>
 			<xs:attribute name="value" type="codeType" use="required" />
 			<xs:attribute name="other" type="xs:string" />
+			<xs:assert test="not(@other = 'none')" />
 		</xs:complexType>
 	</xs:element>
 	<xs:element name="label" type="codeType" />
