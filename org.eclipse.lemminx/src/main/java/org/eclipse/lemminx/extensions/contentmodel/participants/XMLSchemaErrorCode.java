@@ -397,11 +397,13 @@ public enum XMLSchemaErrorCode implements IXMLErrorCode {
 			case cvc_maxScale_valid:
 			case cvc_minScale_valid: {
 				// this error can occur for attribute value or text
-				// Try for attribute value
-				String attrValue = getString(arguments[0]);
-				Range range = XMLPositionUtility.selectAttributeValueFromGivenValue(attrValue, offset, document);
-				if (range != null) {
-					return range;
+				if (!isAfterStartTag(offset, document)) {
+					// Try for attribute value
+					String attrValue = getString(arguments[0]);
+					Range range = XMLPositionUtility.selectAttributeValueFromGivenValue(attrValue, offset, document);
+					if (range != null) {
+						return range;
+					}
 				}
 				// Try with text
 				return selectElementValue(offset, document);
@@ -567,6 +569,17 @@ public enum XMLSchemaErrorCode implements IXMLErrorCode {
 			}
 		}
 		return XMLPositionUtility.selectAttributeValue(found);
+	}
+
+	// Xerces reports the errors of the attributes at the end of the start tag, and
+	// the errors of the content at the end of the element
+	private static boolean isAfterStartTag(int offset, DOMDocument document) {
+		DOMNode node = document.findNodeAt(offset);
+		if (node == null || !node.isElement()) {
+			return false;
+		}
+		DOMElement element = (DOMElement) node;
+		return element.isStartTagClosed() && !element.isSelfClosed() && offset > element.getStartTagCloseOffset();
 	}
 
 	private static Range selectElementValue(int offset, DOMDocument document) {
