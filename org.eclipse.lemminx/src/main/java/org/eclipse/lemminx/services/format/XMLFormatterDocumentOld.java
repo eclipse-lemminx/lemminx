@@ -553,14 +553,17 @@ public class XMLFormatterDocumentOld {
 			formatAttribute(attr, isSingleAttribute, prevOffset);
 			prevOffset = attr.getEnd();
 		}
-		if ((this.sharedSettings.getFormattingSettings().getClosingBracketNewLine()
-				&& this.sharedSettings.getFormattingSettings().getSplitAttributes() == SplitAttributes.splitNewLine) && !isSingleAttribute) {
+		if (this.sharedSettings.getFormattingSettings().getClosingBracketNewLine()
+				&& this.sharedSettings.getFormattingSettings().getSplitAttributes() == SplitAttributes.splitNewLine
+				&& !isSingleAttribute) {
 			xmlBuilder.linefeed();
-			// Indent by tag + splitAttributesIndentSize to match with attribute indent
-			// level
-			int totalIndent = this.indentLevel
-					+ this.sharedSettings.getFormattingSettings().getSplitAttributesIndentSize();
-			xmlBuilder.indent(totalIndent);
+
+			int closingBracketIndentSize = this.sharedSettings.getFormattingSettings()
+					.isClosingBracketIndentSizeSet()
+								? this.sharedSettings.getFormattingSettings().getClosingBracketIndentSize()
+								: this.sharedSettings.getFormattingSettings().getSplitAttributesIndentSize();
+
+			xmlBuilder.indent(this.indentLevel + closingBracketIndentSize);
 		}
 	}
 
