@@ -46,6 +46,8 @@ public class XMLFormattingOptions extends org.eclipse.lemminx.settings.LSPFormat
 
 	public static final int DEFAULT_SPLIT_ATTRIBUTES_INDENT_SIZE = 2;
 
+	public static final int DEFAULT_CLOSING_BRACKET_INDENT_SIZE = -1;
+
 	public static final String DEFAULT_XSI_SCHEMA_LOCATION_SPLIT = XSISchemaLocationSplit.onPair.name();
 
 	public static final boolean DEFAULT_CLOSING_BRACKET_NEW_LINE = false;
@@ -288,6 +290,8 @@ public class XMLFormattingOptions extends org.eclipse.lemminx.settings.LSPFormat
 	private int splitAttributesIndentSize;
 	@Scope(ConfigurationScope.RESOURCE)
 	private boolean closingBracketNewLine;
+	@Scope(ConfigurationScope.RESOURCE)
+	private int closingBracketIndentSize = DEFAULT_CLOSING_BRACKET_INDENT_SIZE;
 
 	/**
 	 * Options for formatting empty elements.
@@ -384,6 +388,7 @@ public class XMLFormattingOptions extends org.eclipse.lemminx.settings.LSPFormat
 		this.setSplitAttributesIndentSize(DEFAULT_SPLIT_ATTRIBUTES_INDENT_SIZE);
 		this.setXsiSchemaLocationSplit(DEFAULT_XSI_SCHEMA_LOCATION_SPLIT);
 		this.setClosingBracketNewLine(DEFAULT_CLOSING_BRACKET_NEW_LINE);
+		this.setClosingBracketIndentSize(DEFAULT_CLOSING_BRACKET_INDENT_SIZE);
 		this.setPreserveAttributeLineBreaks(DEFAULT_PRESERVE_ATTR_LINE_BREAKS);
 		this.setPreserveSpace(DEFAULT_PRESERVE_SPACE);
 		this.setGrammarAwareFormatting(true);
@@ -641,6 +646,33 @@ public class XMLFormattingOptions extends org.eclipse.lemminx.settings.LSPFormat
 	}
 
 	/**
+	 * Returns the additional indentation levels of the closing bracket.
+	 *
+	 * @return the additional indentation levels, or zero if negative.
+	 */
+	public int getClosingBracketIndentSize() {
+		return closingBracketIndentSize < 0 ? 0 : closingBracketIndentSize;
+	}
+
+	/**
+	 * Returns true if the closing bracket indentation size was explicitly configured.
+	 *
+	 * @return true if the setting was configured.
+	 */
+	public boolean isClosingBracketIndentSizeSet() {
+		return closingBracketIndentSize >= 0;
+	}
+
+	/**
+	 * Sets the indentation level of the closing bracket.
+	 *
+	 * @param closingBracketIndentSize the additional indentation levels.
+	 */
+	public void setClosingBracketIndentSize(int closingBracketIndentSize) {
+		this.closingBracketIndentSize = closingBracketIndentSize;
+	}
+
+	/**
 	 * Sets the element name list which must preserve space.
 	 *
 	 * @param preserveSpace the element name list which must preserve space.
@@ -829,6 +861,7 @@ public class XMLFormattingOptions extends org.eclipse.lemminx.settings.LSPFormat
 		setPreserveEmptyContent(formattingOptions.isPreserveEmptyContent());
 		setSplitAttributesIndentSize(formattingOptions.getSplitAttributesIndentSize());
 		setClosingBracketNewLine(formattingOptions.getClosingBracketNewLine());
+		this.closingBracketIndentSize = formattingOptions.closingBracketIndentSize;
 		this.emptyElements = formattingOptions.emptyElements;
 		setXsiSchemaLocationSplit(formattingOptions.getXsiSchemaLocationSplit());
 		// New formatter settings
