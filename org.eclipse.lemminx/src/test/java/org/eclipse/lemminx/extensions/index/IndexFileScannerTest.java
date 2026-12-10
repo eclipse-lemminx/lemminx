@@ -272,6 +272,24 @@ public class IndexFileScannerTest {
 		assertNames(names, "schema", "http://www.w3.org/2001/XMLSchema", "import", "types.xsd");
 	}
 
+	@Test
+	public void testXsRedefineSchemaLocation() throws IOException {
+		// line 1:   <xs:redefine schemaLocation="common.xsd"/>
+		//           '  <xs:redefine schemaLocation="' → startChar=31, len=10 → endChar=41
+		Path file = writeFile("types.xsd",
+				"<xs:schema xmlns:xs=\"http://www.w3.org/2001/XMLSchema\">\n" +
+				"  <xs:redefine schemaLocation=\"common.xsd\"/>\n" +
+				"</xs:schema>");
+		List<GrammarReference> refs = new ArrayList<>();
+		Set<String> names = new LinkedHashSet<>();
+		scan(file, refs, names);
+
+		assertEquals(2, refs.size());
+		assertRef(refs.get(1), "common.xsd",
+				GrammarReference.Kind.INCLUDE_SCHEMA_LOCATION, 1, 31, 41);
+		assertNames(names, "schema", "http://www.w3.org/2001/XMLSchema", "redefine", "common.xsd");
+	}
+
 	// ---- href attribute ----
 
 	@Test

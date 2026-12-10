@@ -53,7 +53,7 @@ import org.eclipse.lemminx.services.extensions.IGrammarReferenceContributor;
  *   <li>UC17/18: {@code <!DOCTYPE ... SYSTEM "...">} — update system ID</li>
  *   <li>UC21: {@code href="..."} and {@code location="..."} on XInclude, XSLT import/include,
  *       WSDL import</li>
- *   <li>xs:include/xs:import {@code schemaLocation="..."}</li>
+ *   <li>xs:include/xs:import/xs:redefine/xs:override {@code schemaLocation="..."}</li>
  *   <li>OASIS XML Catalog: {@code uri="..."} on {@code uri}, {@code public},
  *       {@code system}, {@code systemSuffix}, {@code uriSuffix} entries</li>
  * </ul>
@@ -459,7 +459,7 @@ public class GrammarReferenceLocator {
 			if (hasPrefix) {
 				return ATTR_SCHEMA_LOCATION_XSI;
 			}
-			return isXsdIncludeOrImport(elementName) ? ATTR_SCHEMA_LOCATION_PLAIN : ATTR_NONE;
+			return isXsdSchemaReference(elementName) ? ATTR_SCHEMA_LOCATION_PLAIN : ATTR_NONE;
 		}
 		if (regionEquals(text, localStart, end, "noNamespaceSchemaLocation")) {
 			return ATTR_NO_NS_SCHEMA_LOCATION;
@@ -474,8 +474,9 @@ public class GrammarReferenceLocator {
 		return ATTR_NONE;
 	}
 
-	private static boolean isXsdIncludeOrImport(String localName) {
-		return "include".equals(localName) || "import".equals(localName);
+	private static boolean isXsdSchemaReference(String localName) {
+		return "include".equals(localName) || "import".equals(localName) || "redefine".equals(localName)
+				|| "override".equals(localName);
 	}
 
 	private static String extractLocalName(CharSequence text, int start, int end) {

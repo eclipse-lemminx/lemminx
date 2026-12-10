@@ -127,6 +127,10 @@ public class ClientCapabilitiesWrapper {
 		return v3Supported && isDynamicRegistrationSupported(getTextDocument().getLinkedEditingRange());
 	}
 
+	public boolean isTypeHierarchyDynamicRegistered() {
+		return v3Supported && isDynamicRegistrationSupported(getTextDocument().getTypeHierarchy());
+	}
+
 	public boolean isInlayHintDynamicRegistered() {
 		return v3Supported && isDynamicRegistrationSupported(getTextDocument().getInlayHint());
 	}
