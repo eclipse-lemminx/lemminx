@@ -160,6 +160,26 @@ public class XMLReferenceCollectorTest {
 				"schemaLocation on xs:import must be collected");
 	}
 
+	@Test
+	public void testBareSchemaLocationOnXsdRedefineIsCollected() {
+		String xml = "<xs:schema xmlns:xs=\"http://www.w3.org/2001/XMLSchema\">\n" +
+				"  <xs:redefine schemaLocation=\"types.xsd\"/>\n" +
+				"</xs:schema>";
+		Set<String> names = collect(xml);
+		assertTrue(names.contains("types.xsd"),
+				"schemaLocation on xs:redefine must be collected");
+	}
+
+	@Test
+	public void testBareSchemaLocationOnXsdOverrideIsCollected() {
+		String xml = "<xs:schema xmlns:xs=\"http://www.w3.org/2001/XMLSchema\">\n" +
+				"  <xs:override schemaLocation=\"types.xsd\"/>\n" +
+				"</xs:schema>";
+		Set<String> names = collect(xml);
+		assertTrue(names.contains("types.xsd"),
+				"schemaLocation on xs:override must be collected");
+	}
+
 	// --- UC17/UC18: DOCTYPE ---
 
 	@Test

@@ -195,7 +195,7 @@ public class XMLReferenceCollector {
 			if (hasPrefix) {
 				return ATTR_SCHEMA_LOCATION_XSI;
 			}
-			return isXsdIncludeOrImport(elementName) ? ATTR_SCHEMA_LOCATION_PLAIN : ATTR_NONE;
+			return isXsdSchemaReference(elementName) ? ATTR_SCHEMA_LOCATION_PLAIN : ATTR_NONE;
 		}
 		if (regionEquals(text, localStart, end, "noNamespaceSchemaLocation")) {
 			return ATTR_NO_NS_SCHEMA_LOCATION;
@@ -418,8 +418,9 @@ public class XMLReferenceCollector {
 		names.add(name);
 	}
 
-	private static boolean isXsdIncludeOrImport(String localName) {
-		return "include".equals(localName) || "import".equals(localName);
+	private static boolean isXsdSchemaReference(String localName) {
+		return "include".equals(localName) || "import".equals(localName) || "redefine".equals(localName)
+				|| "override".equals(localName);
 	}
 
 	private static String extractLocalName(CharSequence text, int start, int end) {

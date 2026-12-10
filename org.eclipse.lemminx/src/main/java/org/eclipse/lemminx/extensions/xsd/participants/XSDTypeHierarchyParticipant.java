@@ -13,6 +13,7 @@ package org.eclipse.lemminx.extensions.xsd.participants;
 
 import java.nio.file.Path;
 import java.util.ArrayDeque;
+import java.util.ArrayList;
 import java.util.Deque;
 import java.util.HashSet;
 import java.util.List;
@@ -48,6 +49,8 @@ import org.eclipse.lsp4j.jsonrpc.CancelChecker;
  * <li>xs:simpleContent/xs:restriction/@base</li>
  * <li>xs:simpleType/xs:restriction/@base</li>
  * </ul>
+ * 
+ * The types redefined by xs:redefine derive from the types they redefine.
  * 
  * Subtypes declared in other XML Schemas are found with the workspace index.
  *
@@ -130,26 +133,19 @@ public class XSDTypeHierarchyParticipant extends AbstractTypeHierarchyParticipan
 
 	private static void collectSubtypes(DOMDocument document, DOMElement type, boolean searchInExternalSchema,
 			List<TypeHierarchyItem> subtypes, CancelChecker cancelChecker) {
-		DOMElement documentElement = document.getDocumentElement();
-		if (documentElement == null) {
-			return;
-		}
-		for (DOMNode child : documentElement.getChildren()) {
+		for (DOMElement subtype : getGlobalTypes(document)) {
 			cancelChecker.checkCanceled();
-			if (isGlobalType(child)) {
-				DOMElement subtype = (DOMElement) child;
-				DOMAttr baseAttr = XSDUtils.getBaseAttr(subtype);
-				if (baseAttr != null && hasLocalName(baseAttr, type.getAttribute("name"))) {
-					XSDUtils.searchXSTargetAttributes(baseAttr, BindingType.COMPLEX_AND_SIMPLE, true,
-							searchInExternalSchema, (targetNamespacePrefix, targetAttr) -> {
-								if (isSameType(targetAttr.getOwnerElement(), type)) {
-									DOMAttr nameAttr = subtype.getAttributeNode("name");
-									if (nameAttr != null && !StringUtils.isEmpty(nameAttr.getValue())) {
-										subtypes.add(createItem(nameAttr));
-									}
+			DOMAttr baseAttr = XSDUtils.getBaseAttr(subtype);
+			if (baseAttr != null && hasLocalName(baseAttr, type.getAttribute("name"))) {
+				XSDUtils.searchXSTargetAttributes(baseAttr, BindingType.COMPLEX_AND_SIMPLE, true,
+						searchInExternalSchema, (targetNamespacePrefix, targetAttr) -> {
+							if (isSameType(targetAttr.getOwnerElement(), type)) {
+								DOMAttr nameAttr = subtype.getAttributeNode("name");
+								if (nameAttr != null && !StringUtils.isEmpty(nameAttr.getValue())) {
+									subtypes.add(createItem(nameAttr));
 								}
-							});
-				}
+							}
+						});
 			}
 		}
 	}
@@ -181,15 +177,32 @@ public class XSDTypeHierarchyParticipant extends AbstractTypeHierarchyParticipan
 	}
 
 	private static DOMElement findGlobalType(DOMDocument document, String name) {
-		DOMElement documentElement = document.getDocumentElement();
-		if (documentElement != null) {
-			for (DOMNode child : documentElement.getChildren()) {
-				if (isGlobalType(child) && name.equals(((DOMElement) child).getAttribute("name"))) {
-					return (DOMElement) child;
-				}
+		for (DOMElement type : getGlobalTypes(document)) {
+			if (name.equals(type.getAttribute("name"))) {
+				return type;
 			}
 		}
 		return null;
+	}
+
+	private static List<DOMElement> getGlobalTypes(DOMDocument document) {
+		List<DOMElement> types = new ArrayList<>();
+		DOMElement documentElement = document.getDocumentElement();
+		if (documentElement != null) {
+			for (DOMNode child : documentElement.getChildren()) {
+				if (isGlobalType(child)) {
+					types.add((DOMElement) child);
+				} else if (child.isElement() && XSDUtils.isXSRedefine((DOMElement) child)) {
+					// Types redefined in xs:redefine
+					for (DOMNode redefinedType : child.getChildren()) {
+						if (isGlobalType(redefinedType)) {
+							types.add((DOMElement) redefinedType);
+						}
+					}
+				}
+			}
+		}
+		return types;
 	}
 
 	private static boolean isGlobalType(DOMNode node) {
@@ -197,8 +210,15 @@ public class XSDTypeHierarchyParticipant extends AbstractTypeHierarchyParticipan
 			return false;
 		}
 		DOMElement element = (DOMElement) node;
-		return (XSDUtils.isXSComplexType(element) || XSDUtils.isXSSimpleType(element))
-				&& XSDUtils.isXSSchema(element.getParentElement());
+		if (!XSDUtils.isXSComplexType(element) && !XSDUtils.isXSSimpleType(element)) {
+			return false;
+		}
+		DOMElement parent = element.getParentElement();
+		if (XSDUtils.isXSRedefine(parent)) {
+			// xs:schema/xs:redefine/xs:complexType
+			parent = parent.getParentElement();
+		}
+		return XSDUtils.isXSSchema(parent);
 	}
 
 	private static TypeHierarchyItem createItem(DOMAttr nameAttr) {
