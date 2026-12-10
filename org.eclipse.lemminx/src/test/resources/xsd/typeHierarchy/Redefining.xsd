@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<xs:schema xmlns:xs="http://www.w3.org/2001/XMLSchema">
+	<xs:redefine schemaLocation="Root.xsd">
+		<xs:complexType name="Root">
+			<xs:complexContent>
+				<xs:extension base="Root" />
+			</xs:complexContent>
+		</xs:complexType>
+	</xs:redefine>
+</xs:schema>

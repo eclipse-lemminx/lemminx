@@ -174,7 +174,7 @@ final class IndexFileScanner {
 
 		if ("schemaLocation".equals(local)) {
 			if (hasPrefix) return ATTR_SCHEMA_LOCATION_XSI;
-			return isXsdIncludeOrImport(elementName) ? ATTR_SCHEMA_LOCATION_PLAIN : ATTR_NONE;
+			return isXsdSchemaReference(elementName) ? ATTR_SCHEMA_LOCATION_PLAIN : ATTR_NONE;
 		}
 		if ("noNamespaceSchemaLocation".equals(local)) return ATTR_NO_NS_SCHEMA_LOCATION;
 		if ("href".equals(local))               return ATTR_HREF;
@@ -197,8 +197,9 @@ final class IndexFileScanner {
 		return ATTR_NONE;
 	}
 
-	private static boolean isXsdIncludeOrImport(String localName) {
-		return "include".equals(localName) || "import".equals(localName);
+	private static boolean isXsdSchemaReference(String localName) {
+		return "include".equals(localName) || "import".equals(localName) || "redefine".equals(localName)
+				|| "override".equals(localName);
 	}
 
 	// ---- Attribute value processing ----

@@ -141,6 +141,27 @@ public class GrammarReferenceLocatorTest {
 		assertEquals("external.xsd", ref.value());
 	}
 
+	@Test
+	public void testLocateBareSchemaLocationOnXsdRedefine() {
+		String xml = "<xs:schema xmlns:xs=\"http://www.w3.org/2001/XMLSchema\">\n" +
+				"  <xs:redefine schemaLocation=\"common.xsd\"/>\n" +
+				"</xs:schema>";
+		List<GrammarReference> refs = GrammarReferenceLocator.locate(xml);
+		GrammarReference ref = findByKind(refs, GrammarReference.Kind.INCLUDE_SCHEMA_LOCATION);
+		assertEquals("common.xsd", ref.value());
+		assertEquals("common.xsd", xml.substring(ref.offset(), ref.offset() + ref.length()));
+	}
+
+	@Test
+	public void testLocateBareSchemaLocationOnXsdOverride() {
+		String xml = "<xs:schema xmlns:xs=\"http://www.w3.org/2001/XMLSchema\">\n" +
+				"  <xs:override schemaLocation=\"common.xsd\"/>\n" +
+				"</xs:schema>";
+		List<GrammarReference> refs = GrammarReferenceLocator.locate(xml);
+		GrammarReference ref = findByKind(refs, GrammarReference.Kind.INCLUDE_SCHEMA_LOCATION);
+		assertEquals("common.xsd", ref.value());
+	}
+
 	// --- DOCTYPE SYSTEM ---
 
 	@Test
