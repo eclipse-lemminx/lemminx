@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<xs:schema xmlns:xs="http://www.w3.org/2001/XMLSchema">
+	<xs:include schemaLocation="Base.xsd" />
+	<xs:complexType name="Top">
+		<xs:complexContent>
+			<xs:extension base="Root" />
+		</xs:complexContent>
+	</xs:complexType>
+</xs:schema>

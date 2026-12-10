@@ -123,7 +123,8 @@ class XMLTypeHierarchy {
 	 * @return the document of the given uri and null otherwise.
 	 */
 	private DOMDocument getDocument(String uri) {
-		DOMDocument document = extensionsRegistry.getDocumentProvider().getDocument(uri);
+		IXMLDocumentProvider documentProvider = extensionsRegistry.getDocumentProvider();
+		DOMDocument document = documentProvider != null ? documentProvider.getDocument(uri) : null;
 		if (document != null) {
 			return document;
 		}
