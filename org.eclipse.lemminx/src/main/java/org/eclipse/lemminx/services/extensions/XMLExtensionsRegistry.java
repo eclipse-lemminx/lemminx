@@ -67,6 +67,7 @@ public class XMLExtensionsRegistry implements IComponentProvider, IDiagnosticsRe
 	private final List<IDefinitionParticipant> definitionParticipants;
 	private final List<ITypeDefinitionParticipant> typeDefinitionParticipants;
 	private final List<IReferenceParticipant> referenceParticipants;
+	private final List<ITypeHierarchyParticipant> typeHierarchyParticipants;
 	private final List<ICodeLensParticipant> codeLensParticipants;
 	private final List<IHighlightingParticipant> highlightingParticipants;
 	private final List<IRenameParticipant> renameParticipants;
@@ -112,6 +113,7 @@ public class XMLExtensionsRegistry implements IComponentProvider, IDiagnosticsRe
 		definitionParticipants = new ArrayList<>();
 		typeDefinitionParticipants = new ArrayList<>();
 		referenceParticipants = new ArrayList<>();
+		typeHierarchyParticipants = new ArrayList<>();
 		codeLensParticipants = new ArrayList<>();
 		highlightingParticipants = new ArrayList<>();
 		renameParticipants = new ArrayList<>();
@@ -249,6 +251,11 @@ public class XMLExtensionsRegistry implements IComponentProvider, IDiagnosticsRe
 	public Collection<IReferenceParticipant> getReferenceParticipants() {
 		initializeIfNeeded();
 		return referenceParticipants;
+	}
+
+	public Collection<ITypeHierarchyParticipant> getTypeHierarchyParticipants() {
+		initializeIfNeeded();
+		return typeHierarchyParticipants;
 	}
 
 	public Collection<ICodeLensParticipant> getCodeLensParticipants() {
@@ -444,6 +451,14 @@ public class XMLExtensionsRegistry implements IComponentProvider, IDiagnosticsRe
 
 	public void unregisterReferenceParticipant(IReferenceParticipant referenceParticipant) {
 		referenceParticipants.remove(referenceParticipant);
+	}
+
+	public void registerTypeHierarchyParticipant(ITypeHierarchyParticipant typeHierarchyParticipant) {
+		typeHierarchyParticipants.add(typeHierarchyParticipant);
+	}
+
+	public void unregisterTypeHierarchyParticipant(ITypeHierarchyParticipant typeHierarchyParticipant) {
+		typeHierarchyParticipants.remove(typeHierarchyParticipant);
 	}
 
 	public void registerCodeLensParticipant(ICodeLensParticipant codeLensParticipant) {

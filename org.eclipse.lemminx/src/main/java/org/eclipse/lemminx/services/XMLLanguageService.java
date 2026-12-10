@@ -63,6 +63,7 @@ import org.eclipse.lsp4j.ReferenceContext;
 import org.eclipse.lsp4j.SelectionRange;
 import org.eclipse.lsp4j.SymbolInformation;
 import org.eclipse.lsp4j.TextEdit;
+import org.eclipse.lsp4j.TypeHierarchyItem;
 import org.eclipse.lsp4j.WorkspaceEdit;
 import org.eclipse.lsp4j.jsonrpc.CancelChecker;
 import org.eclipse.lsp4j.jsonrpc.messages.Either;
@@ -93,6 +94,7 @@ public class XMLLanguageService extends XMLExtensionsRegistry implements IXMLFul
 	private final XMLDefinition definition;
 	private final XMLTypeDefinition typeDefinition;
 	private final XMLReference reference;
+	private final XMLTypeHierarchy typeHierarchy;
 	private final XMLCodeLens codelens;
 	private final XMLCodeActions codeActions;
 	private final XMLPrepareRename prepareRename;
@@ -119,6 +121,7 @@ public class XMLLanguageService extends XMLExtensionsRegistry implements IXMLFul
 		this.definition = new XMLDefinition(this);
 		this.typeDefinition = new XMLTypeDefinition(this);
 		this.reference = new XMLReference(this);
+		this.typeHierarchy = new XMLTypeHierarchy(this);
 		this.codelens = new XMLCodeLens(this);
 		this.codeActions = new XMLCodeActions(this);
 		this.prepareRename = new XMLPrepareRename(this);
@@ -322,6 +325,19 @@ public class XMLLanguageService extends XMLExtensionsRegistry implements IXMLFul
 	public CompletableFuture<List<? extends Location>> findReferencesByUri(String uri, Position position,
 			ReferenceContext context, CancelChecker cancelChecker) {
 		return reference.findReferencesByUri(uri, position, context, cancelChecker);
+	}
+
+	public List<TypeHierarchyItem> prepareTypeHierarchy(DOMDocument xmlDocument, Position position,
+			CancelChecker cancelChecker) {
+		return typeHierarchy.prepareTypeHierarchy(xmlDocument, position, cancelChecker);
+	}
+
+	public List<TypeHierarchyItem> findSupertypes(TypeHierarchyItem item, CancelChecker cancelChecker) {
+		return typeHierarchy.findSupertypes(item, cancelChecker);
+	}
+
+	public List<TypeHierarchyItem> findSubtypes(TypeHierarchyItem item, CancelChecker cancelChecker) {
+		return typeHierarchy.findSubtypes(item, cancelChecker);
 	}
 
 	public List<? extends CodeLens> getCodeLens(DOMDocument xmlDocument, XMLCodeLensSettings settings,

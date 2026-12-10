@@ -62,6 +62,7 @@ public class ServerCapabilitiesInitializer {
 		serverCapabilities.setLinkedEditingRangeProvider(!clientCapabilities.isLinkedEditingRangeDynamicRegistered());
 		serverCapabilities.setColorProvider(!clientCapabilities.isColorDynamicRegistrationSupported());
 		serverCapabilities.setSelectionRangeProvider(!clientCapabilities.isSelectionRangeDynamicRegistered());
+		serverCapabilities.setTypeHierarchyProvider(!clientCapabilities.isTypeHierarchyDynamicRegistered());
 		serverCapabilities.setInlayHintProvider(!clientCapabilities.isInlayHintDynamicRegistered());
 		serverCapabilities.setInlineCompletionProvider(!clientCapabilities.isInlineCompletionDynamicRegistered());
 		if (!clientCapabilities.isSemanticTokensDynamicRegistered()) {

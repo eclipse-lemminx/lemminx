@@ -23,11 +23,13 @@ import org.eclipse.lemminx.extensions.xsd.participants.XSDDocumentLinkParticipan
 import org.eclipse.lemminx.extensions.xsd.participants.XSDHighlightingParticipant;
 import org.eclipse.lemminx.extensions.xsd.participants.XSDReferenceParticipant;
 import org.eclipse.lemminx.extensions.xsd.participants.XSDRenameParticipant;
+import org.eclipse.lemminx.extensions.xsd.participants.XSDTypeHierarchyParticipant;
 import org.eclipse.lemminx.extensions.xsd.participants.diagnostics.XSDDiagnosticsParticipant;
 import org.eclipse.lemminx.services.extensions.IDefinitionParticipant;
 import org.eclipse.lemminx.services.extensions.IDocumentLinkParticipant;
 import org.eclipse.lemminx.services.extensions.IHighlightingParticipant;
 import org.eclipse.lemminx.services.extensions.IReferenceParticipant;
+import org.eclipse.lemminx.services.extensions.ITypeHierarchyParticipant;
 import org.eclipse.lemminx.services.extensions.IXMLExtension;
 import org.eclipse.lemminx.services.extensions.XMLExtensionsRegistry;
 import org.eclipse.lemminx.services.extensions.codelens.ICodeLensParticipant;
@@ -53,6 +55,7 @@ public class XSDPlugin implements IXMLExtension {
 	private final ICodeLensParticipant codeLensParticipant;
 	private final IHighlightingParticipant highlightingParticipant;
 	private final IRenameParticipant renameParticipant;
+	private ITypeHierarchyParticipant typeHierarchyParticipant;
 	private final IDocumentLinkParticipant documentLinkParticipant;
 	private XSDURIResolverExtension uiResolver;
 
@@ -98,6 +101,8 @@ public class XSDPlugin implements IXMLExtension {
 		registry.registerCodeLensParticipant(codeLensParticipant);
 		registry.registerHighlightingParticipant(highlightingParticipant);
 		registry.registerRenameParticipant(renameParticipant);
+		typeHierarchyParticipant = new XSDTypeHierarchyParticipant(registry);
+		registry.registerTypeHierarchyParticipant(typeHierarchyParticipant);
 		registry.registerDocumentLinkParticipant(documentLinkParticipant);
 	}
 
@@ -111,6 +116,7 @@ public class XSDPlugin implements IXMLExtension {
 		registry.unregisterCodeLensParticipant(codeLensParticipant);
 		registry.unregisterHighlightingParticipant(highlightingParticipant);
 		registry.unregisterRenameParticipant(renameParticipant);
+		registry.unregisterTypeHierarchyParticipant(typeHierarchyParticipant);
 		registry.unregisterDocumentLinkParticipant(documentLinkParticipant);
 	}
 

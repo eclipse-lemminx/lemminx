@@ -55,7 +55,9 @@ import static org.eclipse.lemminx.settings.capabilities.ServerCapabilitiesConsta
 import static org.eclipse.lemminx.settings.capabilities.ServerCapabilitiesConstants.TEXT_DOCUMENT_SELECTION_RANGE;
 import static org.eclipse.lemminx.settings.capabilities.ServerCapabilitiesConstants.TEXT_DOCUMENT_SEMANTIC_TOKENS;
 import static org.eclipse.lemminx.settings.capabilities.ServerCapabilitiesConstants.TEXT_DOCUMENT_TYPEDEFINITION;
+import static org.eclipse.lemminx.settings.capabilities.ServerCapabilitiesConstants.TEXT_DOCUMENT_TYPE_HIERARCHY;
 import static org.eclipse.lemminx.settings.capabilities.ServerCapabilitiesConstants.TYPEDEFINITION_ID;
+import static org.eclipse.lemminx.settings.capabilities.ServerCapabilitiesConstants.TYPE_HIERARCHY_ID;
 import static org.eclipse.lemminx.settings.capabilities.ServerCapabilitiesConstants.WORKSPACE_EXECUTE_COMMAND;
 import static org.eclipse.lemminx.settings.capabilities.ServerCapabilitiesConstants.WORKSPACE_EXECUTE_COMMAND_ID;
 import static org.eclipse.lemminx.settings.capabilities.ServerCapabilitiesConstants.WORKSPACE_WATCHED_FILES;
@@ -192,6 +194,9 @@ public class XMLCapabilityManager {
 		}
 		if (this.getClientCapabilities().isLinkedEditingRangeDynamicRegistered()) {
 			registerCapability(LINKED_EDITING_RANGE_ID, TEXT_DOCUMENT_LINKED_EDITING_RANGE);
+		}
+		if (this.getClientCapabilities().isTypeHierarchyDynamicRegistered()) {
+			registerCapability(TYPE_HIERARCHY_ID, TEXT_DOCUMENT_TYPE_HIERARCHY);
 		}
 		if (this.getClientCapabilities().isInlayHintDynamicRegistered()) {
 			registerCapability(INLAY_HINT_ID, TEXT_DOCUMENT_INLAY_HINT);

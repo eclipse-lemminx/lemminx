@@ -660,6 +660,35 @@ public class XSDUtils {
 
 	}
 
+	/**
+	 * Returns the xs:extension/@base or xs:restriction/@base attribute of the given
+	 * xs:complexType, xs:simpleType and null otherwise.
+	 *
+	 * @param type the xs:complexType, xs:simpleType element.
+	 * @return the xs:extension/@base or xs:restriction/@base attribute of the given
+	 *         xs:complexType, xs:simpleType and null otherwise.
+	 */
+	public static DOMAttr getBaseAttr(DOMElement type) {
+		if (type == null) {
+			return null;
+		}
+		for (DOMNode child : type.getChildren()) {
+			if (child.isElement()) {
+				String localName = child.getLocalName();
+				if (isXSComplexType(type) && ("complexContent".equals(localName) || "simpleContent".equals(localName))) {
+					// <xs:complexContent><xs:extension base="
+					// <xs:simpleContent><xs:restriction base="
+					return getBaseAttr((DOMElement) child);
+				}
+				if ("extension".equals(localName) || "restriction".equals(localName)) {
+					// <xs:simpleType><xs:restriction base="
+					return ((DOMElement) child).getAttributeNode("base");
+				}
+			}
+		}
+		return null;
+	}
+
 	public static boolean isXSComplexType(Element element) {
 		return element != null && "complexType".equals(element.getLocalName());
 	}

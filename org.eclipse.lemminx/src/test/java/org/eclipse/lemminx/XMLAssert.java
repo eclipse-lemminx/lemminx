@@ -118,6 +118,7 @@ import org.eclipse.lsp4j.WorkspaceClientCapabilities;
 import org.eclipse.lsp4j.WorkspaceEditCapabilities;
 import org.eclipse.lsp4j.TextDocumentIdentifier;
 import org.eclipse.lsp4j.TextEdit;
+import org.eclipse.lsp4j.TypeHierarchyItem;
 import org.eclipse.lsp4j.VersionedTextDocumentIdentifier;
 import org.eclipse.lsp4j.WorkspaceEdit;
 import org.eclipse.lsp4j.SemanticTokens;
@@ -1734,6 +1735,67 @@ public class XMLAssert {
 		for (int i = 0; i < expected.length; i++) {
 			actual.get(i).setTargetUri(actual.get(i).getTargetUri().replace("file:///", "file:/"));
 			expected[i].setTargetUri(expected[i].getTargetUri().replace("file:///", "file:/"));
+		}
+		assertArrayEquals(expected, actual.toArray());
+	}
+
+	// ------------------- Type Hierarchy assert
+
+	public static void testPrepareTypeHierarchyFor(String value, String fileURI, TypeHierarchyItem... expected)
+			throws BadLocationException {
+		assertTypeHierarchyItems(prepareTypeHierarchy(new XMLLanguageService(), value, fileURI), expected);
+	}
+
+	public static void testSupertypesFor(String value, String fileURI, TypeHierarchyItem... expected)
+			throws BadLocationException {
+		XMLLanguageService xmlLanguageService = new XMLLanguageService();
+		TypeHierarchyItem item = prepareTypeHierarchy(xmlLanguageService, value, fileURI).get(0);
+		assertTypeHierarchyItems(xmlLanguageService.findSupertypes(item, () -> {
+		}), expected);
+	}
+
+	public static void testSubtypesFor(String value, String fileURI, TypeHierarchyItem... expected)
+			throws BadLocationException {
+		testSubtypesFor(value, fileURI, null, expected);
+	}
+
+	public static void testSubtypesFor(String value, String fileURI, Consumer<XMLLanguageService> customConfiguration,
+			TypeHierarchyItem... expected) throws BadLocationException {
+		XMLLanguageService xmlLanguageService = new XMLLanguageService();
+		TypeHierarchyItem item = prepareTypeHierarchy(xmlLanguageService, value, fileURI).get(0);
+		if (customConfiguration != null) {
+			customConfiguration.accept(xmlLanguageService);
+		}
+		assertTypeHierarchyItems(xmlLanguageService.findSubtypes(item, () -> {
+		}), expected);
+	}
+
+	private static List<TypeHierarchyItem> prepareTypeHierarchy(XMLLanguageService xmlLanguageService, String value,
+			String fileURI) throws BadLocationException {
+		int offset = value.indexOf('|');
+		value = value.substring(0, offset) + value.substring(offset + 1);
+
+		TextDocument document = new TextDocument(value, fileURI);
+		Position position = document.positionAt(offset);
+
+		DOMDocument xmlDocument = DOMParser.getInstance().parse(document,
+				xmlLanguageService.getResolverExtensionManager());
+		xmlLanguageService.setDocumentProvider((uri) -> fileURI.equals(uri) ? xmlDocument : null);
+
+		return xmlLanguageService.prepareTypeHierarchy(xmlDocument, position, () -> {
+		});
+	}
+
+	public static TypeHierarchyItem thi(String name, SymbolKind kind, String detail, String uri, Range range,
+			Range selectionRange) {
+		return new TypeHierarchyItem(name, kind, uri, range, selectionRange, detail);
+	}
+
+	public static void assertTypeHierarchyItems(List<TypeHierarchyItem> actual, TypeHierarchyItem... expected) {
+		assertEquals(expected.length, actual.size());
+		for (int i = 0; i < expected.length; i++) {
+			actual.get(i).setUri(actual.get(i).getUri().replace("file:///", "file:/"));
+			expected[i].setUri(expected[i].getUri().replace("file:///", "file:/"));
 		}
 		assertArrayEquals(expected, actual.toArray());
 	}
