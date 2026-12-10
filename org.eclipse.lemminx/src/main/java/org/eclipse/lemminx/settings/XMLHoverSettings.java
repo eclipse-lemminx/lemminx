@@ -41,4 +41,20 @@ public class XMLHoverSettings {
 				&& capabilities.getContentFormat().contains(kind);
 	}
 
+	/**
+	 * Merge the given hover settings in the settings.
+	 *
+	 * The hover capability is only merged when the given settings defines one,
+	 * so that merging settings coming from a configuration change (which never
+	 * carries client capabilities) doesn't erase the capability previously
+	 * registered from the client's {@code initialize} request.
+	 *
+	 * @param newSettings the new settings to merge.
+	 */
+	public void merge(XMLHoverSettings newSettings) {
+		if (newSettings.capabilities != null) {
+			this.capabilities = newSettings.capabilities;
+		}
+	}
+
 }

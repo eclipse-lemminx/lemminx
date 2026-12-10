@@ -62,4 +62,20 @@ public class XMLWorkspaceSettings {
 				&& workspace.getWorkspaceEdit().getSnippetEditSupport();
 	}
 
+	/**
+	 * Merge the given workspace settings in the settings.
+	 *
+	 * The workspace capability is only merged when the given settings defines
+	 * one, so that merging settings coming from a configuration change (which
+	 * never carries client capabilities) doesn't erase the capability previously
+	 * registered from the client's {@code initialize} request.
+	 *
+	 * @param newSettings the new settings to merge.
+	 */
+	public void merge(XMLWorkspaceSettings newSettings) {
+		if (newSettings.workspace != null) {
+			this.workspace = newSettings.workspace;
+		}
+	}
+
 }

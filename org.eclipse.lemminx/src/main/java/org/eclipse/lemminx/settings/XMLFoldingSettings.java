@@ -54,13 +54,19 @@ public class XMLFoldingSettings {
 	}
 
 	/**
-	 * Merge only the given completion settings (and not the capability) 
-	 * in the settings.
+	 * Merge the given folding settings in the settings.
+	 *
+	 * The folding range capability is only merged when the given settings
+	 * defines one, so that merging settings coming from a configuration change
+	 * (which never carries client capabilities) doesn't erase the capability
+	 * previously registered from the client's {@code initialize} request.
 	 *
 	 * @param newSettings the new settings to merge.
 	 */
-
 	public void merge(XMLFoldingSettings newSettings) {
 		this.setIncludeClosingTagInFold(newSettings.isIncludeClosingTagInFold());
+		if (newSettings.capabilities != null) {
+			this.capabilities = newSettings.capabilities;
+		}
 	}
 }

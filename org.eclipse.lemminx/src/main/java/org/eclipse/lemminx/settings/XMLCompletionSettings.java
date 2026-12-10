@@ -143,13 +143,20 @@ public class XMLCompletionSettings {
 	}
 
 	/**
-	 * Merge only the given completion settings (and not the capability) in the
-	 * settings.
+	 * Merge the given completion settings in the settings.
+	 *
+	 * The completion capability is only merged when the given settings defines
+	 * one, so that merging settings coming from a configuration change (which
+	 * never carries client capabilities) doesn't erase the capability
+	 * previously registered from the client's {@code initialize} request.
 	 *
 	 * @param newCompletion the new settings to merge.
 	 */
 	public void merge(XMLCompletionSettings newCompletion) {
 		this.setAutoCloseTags(newCompletion.isAutoCloseTags());
 		this.setAutoCloseRemovesContent(newCompletion.isAutoCloseRemovesContent());
+		if (newCompletion.completionCapabilities != null) {
+			this.completionCapabilities = newCompletion.completionCapabilities;
+		}
 	}
 }

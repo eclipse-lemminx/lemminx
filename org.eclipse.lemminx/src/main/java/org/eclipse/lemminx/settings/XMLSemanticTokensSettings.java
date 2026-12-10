@@ -60,7 +60,18 @@ public class XMLSemanticTokensSettings {
 		this.refreshSupport = refreshSupport;
 	}
 
+	/**
+	 * Merge the given semantic tokens settings in the settings.
+	 *
+	 * The workspace/semanticTokens/refresh support is only turned on, never off,
+	 * so that merging settings coming from a configuration change (which never
+	 * carries client capabilities) doesn't erase the support previously detected
+	 * from the client's {@code initialize} request.
+	 *
+	 * @param newSettings the new settings to merge.
+	 */
 	public void merge(XMLSemanticTokensSettings newSettings) {
 		this.setEnabled(newSettings.isEnabled());
+		this.refreshSupport = this.refreshSupport || newSettings.refreshSupport;
 	}
 }
