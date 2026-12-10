@@ -33,4 +33,20 @@ public class XMLCodeActionSettings {
 		return capabilities != null && capabilities.getResolveSupport() != null;
 	}
 
+	/**
+	 * Merge the given code action settings in the settings.
+	 *
+	 * The code action capability is only merged when the given settings defines
+	 * one, so that merging settings coming from a configuration change (which
+	 * never carries client capabilities) doesn't erase the capability previously
+	 * registered from the client's {@code initialize} request.
+	 *
+	 * @param newSettings the new settings to merge.
+	 */
+	public void merge(XMLCodeActionSettings newSettings) {
+		if (newSettings.capabilities != null) {
+			this.capabilities = newSettings.capabilities;
+		}
+	}
+
 }

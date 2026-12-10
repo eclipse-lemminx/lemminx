@@ -84,10 +84,21 @@ public class XMLInlayHintSettings {
 		this.refreshSupport = refreshSupport;
 	}
 
+	/**
+	 * Merge the given inlay hint settings in the settings.
+	 *
+	 * The workspace/inlayHint/refresh support is only turned on, never off, so
+	 * that merging settings coming from a configuration change (which never
+	 * carries client capabilities) doesn't erase the support previously detected
+	 * from the client's {@code initialize} request.
+	 *
+	 * @param newSettings the new settings to merge.
+	 */
 	public void merge(XMLInlayHintSettings newSettings) {
 		this.enabled = newSettings.isEnabled();
 		this.showElementType = newSettings.isShowElementType();
 		this.showAttributeType = newSettings.isShowAttributeType();
 		this.showDefaultValue = newSettings.isShowDefaultValue();
+		this.refreshSupport = this.refreshSupport || newSettings.refreshSupport;
 	}
 }

@@ -62,15 +62,14 @@ public class SharedSettings {
 		this.foldings.merge(newSettings.getFoldingSettings());
 		this.format.merge(newSettings.getFormattingSettings());
 		this.validation.merge(newSettings.getValidationSettings());
-		this.validation.setCapabilities(newSettings.getValidationSettings().getCapabilities());
 		this.symbols.merge(newSettings.getSymbolSettings());
-		this.codeActionSettings.setCapabilities(newSettings.getCodeActionSettings().getCapabilities());
+		this.codeActionSettings.merge(newSettings.getCodeActionSettings());
 		this.codeLens.merge(newSettings.getCodeLensSettings());
 		this.inlayHint.merge(newSettings.getInlayHintSettings());
 		this.semanticTokens.merge(newSettings.getSemanticTokensSettings());
-		this.hoverSettings.setCapabilities(newSettings.getHoverSettings().getCapabilities());
+		this.hoverSettings.merge(newSettings.getHoverSettings());
 		this.preferences.merge(newSettings.getPreferences());
-		this.workspaceSettings.setCapabilities(newSettings.getWorkspaceSettings().getCapabilities());
+		this.workspaceSettings.merge(newSettings.getWorkspaceSettings());
 		this.actionableNotificationSupport = newSettings.isActionableNotificationSupport();
 		this.openSettingsCommandSupport = newSettings.isOpenSettingsCommandSupport();
 		this.bindingWizardSupport = newSettings.isBindingWizardSupport();

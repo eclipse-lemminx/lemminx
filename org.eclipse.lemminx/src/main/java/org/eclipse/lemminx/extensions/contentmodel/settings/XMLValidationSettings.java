@@ -208,6 +208,16 @@ public class XMLValidationSettings {
 		return defaultSeverity;
 	}
 
+	/**
+	 * Merge the given validation settings in the settings.
+	 *
+	 * The publishDiagnostics capability is only merged when the given settings
+	 * defines one, so that merging settings coming from a configuration change
+	 * (which never carries client capabilities) doesn't erase the capability
+	 * previously registered from the client's {@code initialize} request.
+	 *
+	 * @param settings the new settings to merge.
+	 */
 	public XMLValidationSettings merge(XMLValidationSettings settings) {
 		if (settings != null) {
 			this.namespaces = settings.namespaces != null ? new XMLNamespacesSettings(settings.namespaces) : null;
@@ -217,6 +227,9 @@ public class XMLValidationSettings {
 			this.disallowDocTypeDecl = settings.disallowDocTypeDecl;
 			this.resolveExternalEntities = settings.resolveExternalEntities;
 			this.xInclude = settings.xInclude != null ? new XMLXIncludeSettings(settings.xInclude) : null;
+			if (settings.publishDiagnostics != null) {
+				this.publishDiagnostics = settings.publishDiagnostics;
+			}
 		}
 		return this;
 	}

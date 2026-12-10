@@ -90,7 +90,22 @@ public class XMLCodeLensSettings {
 		this.refreshSupport = refreshSupport;
 	}
 
+	/**
+	 * Merge the given code lens settings in the settings.
+	 *
+	 * The client capabilities (codeLens kind support, workspace/codeLens/refresh
+	 * support) are only merged when the given settings actually carries them, so
+	 * that merging settings coming from a configuration change (which never
+	 * carries client capabilities) doesn't erase the capabilities previously
+	 * registered from the client's {@code initialize} request.
+	 *
+	 * @param newSettings the new settings to merge.
+	 */
 	public void merge(XMLCodeLensSettings newSettings) {
 		this.setEnabled(newSettings.isEnabled());
+		this.refreshSupport = this.refreshSupport || newSettings.refreshSupport;
+		if (newSettings.codeLens != null) {
+			this.codeLens = newSettings.codeLens;
+		}
 	}
 }
