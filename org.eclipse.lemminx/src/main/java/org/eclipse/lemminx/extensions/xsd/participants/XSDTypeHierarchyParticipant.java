@@ -12,8 +12,12 @@
 package org.eclipse.lemminx.extensions.xsd.participants;
 
 import java.nio.file.Path;
+import java.util.ArrayDeque;
+import java.util.Deque;
+import java.util.HashSet;
 import java.util.List;
 import java.util.Objects;
+import java.util.Set;
 
 import org.eclipse.lemminx.dom.DOMAttr;
 import org.eclipse.lemminx.dom.DOMDocument;
@@ -22,6 +26,7 @@ import org.eclipse.lemminx.dom.DOMNode;
 import org.eclipse.lemminx.extensions.index.WorkspaceIndex;
 import org.eclipse.lemminx.extensions.xsd.utils.XSDUtils;
 import org.eclipse.lemminx.extensions.xsd.utils.XSDUtils.BindingType;
+import org.eclipse.lemminx.services.IXMLDocumentProvider;
 import org.eclipse.lemminx.services.extensions.AbstractTypeHierarchyParticipant;
 import org.eclipse.lemminx.services.extensions.ITypeHierarchyRequest;
 import org.eclipse.lemminx.services.extensions.XMLExtensionsRegistry;
@@ -97,18 +102,27 @@ public class XSDTypeHierarchyParticipant extends AbstractTypeHierarchyParticipan
 		// Subtypes declared in the same XML Schema
 		collectSubtypes(document, type, false, subtypes, cancelChecker);
 
-		// Subtypes declared in the XML Schemas which include / import this XML Schema
+		// Subtypes declared in the XML Schemas which include / import this XML Schema,
+		// directly or through other XML Schemas
 		WorkspaceIndex workspaceIndex = registry.getComponent(WorkspaceIndex.class);
 		Path path = FilesUtils.getPathOrNull(document.getDocumentURI());
 		if (workspaceIndex == null || path == null) {
 			return;
 		}
-		for (String uri : workspaceIndex.getReferencesTo(path).keySet()) {
-			cancelChecker.checkCanceled();
-			if (DOMUtils.isXSD(uri) && !path.equals(FilesUtils.getPathOrNull(uri))) {
-				DOMDocument referencingDocument = getDocument(uri);
-				if (referencingDocument != null) {
-					collectSubtypes(referencingDocument, type, true, subtypes, cancelChecker);
+		Set<Path> visited = new HashSet<>();
+		visited.add(path);
+		Deque<Path> toVisit = new ArrayDeque<>();
+		toVisit.add(path);
+		while (!toVisit.isEmpty()) {
+			for (String uri : workspaceIndex.getReferencesTo(toVisit.poll()).keySet()) {
+				cancelChecker.checkCanceled();
+				Path referencingPath = FilesUtils.getPathOrNull(uri);
+				if (DOMUtils.isXSD(uri) && referencingPath != null && visited.add(referencingPath)) {
+					DOMDocument referencingDocument = getDocument(uri);
+					if (referencingDocument != null) {
+						collectSubtypes(referencingDocument, type, true, subtypes, cancelChecker);
+					}
+					toVisit.add(referencingPath);
 				}
 			}
 		}
@@ -158,7 +172,8 @@ public class XSDTypeHierarchyParticipant extends AbstractTypeHierarchyParticipan
 	}
 
 	private DOMDocument getDocument(String uri) {
-		DOMDocument document = registry.getDocumentProvider().getDocument(uri);
+		IXMLDocumentProvider documentProvider = registry.getDocumentProvider();
+		DOMDocument document = documentProvider != null ? documentProvider.getDocument(uri) : null;
 		if (document != null) {
 			return document;
 		}
@@ -197,11 +212,14 @@ public class XSDTypeHierarchyParticipant extends AbstractTypeHierarchyParticipan
 		if (XSDUtils.isXSComplexType(type)) {
 			return SymbolKind.Class;
 		}
-		DOMAttr baseAttr = XSDUtils.getBaseAttr(type);
-		if (baseAttr != null) {
-			for (DOMNode facet : baseAttr.getOwnerElement().getChildren()) {
-				if (facet.isElement() && "enumeration".equals(facet.getLocalName())) {
-					return SymbolKind.Enum;
+		for (DOMNode child : type.getChildren()) {
+			// <xs:simpleType><xs:restriction> can have a base attribute or an anonymous
+			// xs:simpleType
+			if (child.isElement() && "restriction".equals(child.getLocalName())) {
+				for (DOMNode facet : child.getChildren()) {
+					if (facet.isElement() && "enumeration".equals(facet.getLocalName())) {
+						return SymbolKind.Enum;
+					}
 				}
 			}
 		}

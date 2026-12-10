@@ -11,6 +11,7 @@
 *******************************************************************************/
 package org.eclipse.lemminx.extensions.xsd;
 
+import static org.eclipse.lemminx.XMLAssert.assertTypeHierarchyItems;
 import static org.eclipse.lemminx.XMLAssert.r;
 import static org.eclipse.lemminx.XMLAssert.testPrepareTypeHierarchyFor;
 import static org.eclipse.lemminx.XMLAssert.testSubtypesFor;
@@ -27,6 +28,7 @@ import org.eclipse.lemminx.commons.BadLocationException;
 import org.eclipse.lemminx.extensions.index.WorkspaceIndex;
 import org.eclipse.lemminx.services.XMLLanguageService;
 import org.eclipse.lsp4j.SymbolKind;
+import org.eclipse.lsp4j.TypeHierarchyItem;
 import org.junit.jupiter.api.Test;
 
 /**
@@ -64,6 +66,17 @@ public class XSDTypeHierarchyExtensionsTest extends AbstractCacheBasedTest {
 				"</xs:schema>";
 		testPrepareTypeHierarchyFor(xml, "test.xsd", thi("Color", SymbolKind.Enum, "restricts xs:string", "test.xsd",
 				r(1, 0, 1, 123), r(1, 20, 1, 27)));
+	}
+
+	@Test
+	public void prepareOnEnumerationWithoutBase() throws BadLocationException {
+		// prepare on |
+		String xml = "<xs:schema xmlns:xs=\"http://www.w3.org/2001/XMLSchema\">\r\n" + //
+				"<xs:simpleType name=\"Si|ze\"><xs:restriction><xs:simpleType><xs:restriction base=\"xs:string\"/></xs:simpleType><xs:enumeration value=\"S\"/></xs:restriction></xs:simpleType>\r\n"
+				+ //
+				"</xs:schema>";
+		testPrepareTypeHierarchyFor(xml, "test.xsd",
+				thi("Size", SymbolKind.Enum, null, "test.xsd", r(1, 0, 1, 168), r(1, 20, 1, 26)));
 	}
 
 	@Test
@@ -220,6 +233,17 @@ public class XSDTypeHierarchyExtensionsTest extends AbstractCacheBasedTest {
 	}
 
 	@Test
+	public void supertypesWithoutDocumentProvider() {
+		// supertypes of Shape in Base.xsd, without a document provider
+		String rootURI = Paths.get("src/test/resources/xsd/typeHierarchy/Root.xsd").toUri().toString();
+		String baseURI = Paths.get("src/test/resources/xsd/typeHierarchy/Base.xsd").toUri().toString();
+		TypeHierarchyItem item = thi("Shape", SymbolKind.Class, "extends Root", baseURI, r(3, 1, 7, 18),
+				r(3, 22, 3, 29));
+		assertTypeHierarchyItems(new XMLLanguageService().findSupertypes(item, () -> {
+		}), thi("Root", SymbolKind.Class, null, rootURI, r(2, 1, 2, 31), r(2, 22, 2, 28)));
+	}
+
+	@Test
 	public void subtypes() throws BadLocationException {
 		// subtypes of |
 		String xml = "<xs:schema xmlns:xs=\"http://www.w3.org/2001/XMLSchema\">\r\n" + //
@@ -309,6 +333,20 @@ public class XSDTypeHierarchyExtensionsTest extends AbstractCacheBasedTest {
 				"</xs:schema>";
 		testSubtypesFor(xml, importedURI, indexFiles("Importing.xsd"),
 				thi("Car", SymbolKind.Class, "extends imp:Imported", importingURI, r(3, 1, 7, 18), r(3, 22, 3, 27)));
+	}
+
+	@Test
+	public void subtypesInIndirectIncludingSchemas() throws BadLocationException {
+		// subtypes of | with Top.xsd which includes Base.xsd which includes Root.xsd
+		String rootURI = Paths.get("src/test/resources/xsd/typeHierarchy/Root.xsd").toUri().toString();
+		String baseURI = Paths.get("src/test/resources/xsd/typeHierarchy/Base.xsd").toUri().toString();
+		String topURI = Paths.get("src/test/resources/xsd/typeHierarchy/Top.xsd").toUri().toString();
+		String xml = "<xs:schema xmlns:xs=\"http://www.w3.org/2001/XMLSchema\">\r\n" + //
+				"<xs:complexType name=\"Ro|ot\"/>\r\n" + //
+				"</xs:schema>";
+		testSubtypesFor(xml, rootURI, indexFiles("Base.xsd", "Top.xsd"),
+				thi("Shape", SymbolKind.Class, "extends Root", baseURI, r(3, 1, 7, 18), r(3, 22, 3, 29)),
+				thi("Top", SymbolKind.Class, "extends Root", topURI, r(3, 1, 7, 18), r(3, 22, 3, 27)));
 	}
 
 	@Test
