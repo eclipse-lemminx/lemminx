@@ -1,5 +1,18 @@
 # Change Log
 
+## [0.40.1](https://github.com/eclipse-lemminx/lemminx/milestone/52?closed=1) (December 10, 2026)
+
+### Enhancements
+
+ * Support more references in XSD files (`xs:redefine`/`xs:override` schemaLocation, identity constraints, `xs:schema/@defaultAttributes`). See [#1945](https://github.com/eclipse-lemminx/lemminx/pull/1945).
+
+### Bug Fixes
+ * Fix completion not working correctly after VS Code workspace startup. See [#1951](https://github.com/eclipse-lemminx/lemminx/issues/1951).
+ * Add missing `@Test` in `XMLFormatterLegacyTest`. See [#1953](https://github.com/eclipse-lemminx/lemminx/pull/1953).
+ * Fix linked editing range for self-closing tags. See [#1949](https://github.com/eclipse-lemminx/lemminx/pull/1949).
+ * Include the XSLT schemas in the native image. See [#1946](https://github.com/eclipse-lemminx/lemminx/pull/1946).
+ * Fix message formatter loop on wildcard lists. See [#1944](https://github.com/eclipse-lemminx/lemminx/pull/1944).
+
 ## [0.40.0](https://github.com/eclipse-lemminx/lemminx/milestone/51?closed=1) (November 27, 2026)
 
 ### Enhancements
