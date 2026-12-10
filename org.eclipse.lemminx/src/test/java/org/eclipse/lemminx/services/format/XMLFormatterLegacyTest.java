@@ -484,6 +484,7 @@ public class XMLFormatterLegacyTest extends AbstractCacheBasedTest {
 		assertFormat(content, expected, settings);
 	}
 
+	@Test
 	public void testSplitAttributesRangeMultipleLines() throws BadLocationException {
 		String content = "<note>\r\n" + //
 				"  <from\r\n" + //
