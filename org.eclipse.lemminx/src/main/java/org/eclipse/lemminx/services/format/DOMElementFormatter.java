@@ -526,6 +526,8 @@ public class DOMElementFormatter {
 			spaceBeforeEmptyCloseTag = false;
 			int indentLevel = parentConstraints.getIndentLevel();
 
+			// An explicitly configured closing bracket indentation overrides
+			// the legacy indentation derived from the attribute layout.
 			if (formatterDocument.getSharedSettings()
 						.getFormattingSettings()
 						.isClosingBracketIndentSizeSet()) {
@@ -561,6 +563,8 @@ public class DOMElementFormatter {
 		} else if (shouldFormatClosingBracketNewLine(element)) {
 			int indentLevel = parentConstraints.getIndentLevel();
 
+			// An explicitly configured closing bracket indentation overrides
+			// the legacy indentation derived from the attribute layout.
 			if (formatterDocument.getSharedSettings()
 						.getFormattingSettings()
 						.isClosingBracketIndentSizeSet()) {

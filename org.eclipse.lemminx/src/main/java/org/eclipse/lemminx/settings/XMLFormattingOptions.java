@@ -861,7 +861,7 @@ public class XMLFormattingOptions extends org.eclipse.lemminx.settings.LSPFormat
 		setPreserveEmptyContent(formattingOptions.isPreserveEmptyContent());
 		setSplitAttributesIndentSize(formattingOptions.getSplitAttributesIndentSize());
 		setClosingBracketNewLine(formattingOptions.getClosingBracketNewLine());
-		this.closingBracketIndentSize = formattingOptions.closingBracketIndentSize;
+		setClosingBracketIndentSize(formattingOptions.closingBracketIndentSize);
 		this.emptyElements = formattingOptions.emptyElements;
 		setXsiSchemaLocationSplit(formattingOptions.getXsiSchemaLocationSplit());
 		// New formatter settings
