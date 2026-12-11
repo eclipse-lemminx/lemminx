@@ -43,6 +43,8 @@ import org.eclipse.lemminx.extensions.contentmodel.settings.XMLSchemaSettings;
 import org.eclipse.lemminx.extensions.contentmodel.settings.XMLValidationSettings;
 import org.eclipse.lemminx.extensions.xerces.LSPXMLEntityManager;
 import org.eclipse.lemminx.extensions.xerces.ReferencedGrammarDiagnosticsInfo;
+import org.eclipse.lemminx.extensions.xsd.utils.XSDProcessingOptions;
+import org.eclipse.lemminx.extensions.xsd.utils.XSDVersionUtils;
 import org.eclipse.lemminx.services.extensions.diagnostics.LSPContentHandler;
 import org.eclipse.lemminx.uriresolver.CacheResourceException;
 import org.eclipse.lemminx.uriresolver.IExternalGrammarLocationProvider;
@@ -71,8 +73,11 @@ public class XMLValidator {
 			List<Diagnostic> diagnostics, XMLValidationSettings validationSettings,
 			ContentModelManager contentModelManager, CancelChecker monitor) {
 
+		XMLSchemaSettings schemaSettings = validationSettings != null ? validationSettings.getSchema() : null;
+		XSDProcessingOptions xsdOptions = XSDProcessingOptions.create(schemaSettings,
+				() -> declaresXSD11(document, contentModelManager));
 		LSPXMLGrammarPool pool = contentModelManager.getGrammarPool();
-		LSPXMLGrammarPoolWrapper grammarPool = pool != null ? new LSPXMLGrammarPoolWrapper(pool) : null;
+		LSPXMLGrammarPoolWrapper grammarPool = pool != null ? new LSPXMLGrammarPoolWrapper(pool, xsdOptions) : null;
 		Map<String, ReferencedGrammarDiagnosticsInfo> referencedGrammarDiagnosticsInfoCache = new HashMap<>();
 		final LSPErrorReporterForXML reporterForXML = new LSPErrorReporterForXML(document, diagnostics,
 				contentModelManager, validationSettings != null ? validationSettings.isRelatedInformation() : false,
@@ -89,7 +94,7 @@ public class XMLValidator {
 
 			LSPXMLParserConfiguration configuration = new LSPXMLParserConfiguration(grammarPool,
 					isDisableOnlyDTDValidation(document), reporterForXML, reporterForGrammar, entityManager,
-					validationSettings);
+					validationSettings, xsdOptions);
 
 			if (entityResolver != null) {
 				configuration.setProperty("http://apache.org/xml/properties/internal/entity-resolver", entityResolver); //$NON-NLS-1$
@@ -305,6 +310,29 @@ public class XMLValidator {
 		} catch (MalformedURIException e) {
 			return location;
 		}
+	}
+
+	/**
+	 * Returns true if one of the XML Schemas bound to the given document declares
+	 * that it needs XML Schema 1.1 (with <code>vc:minVersion</code>) and false
+	 * otherwise.
+	 *
+	 * @param document            the DOM document.
+	 * @param contentModelManager the content model manager.
+	 * @return true if one of the XML Schemas bound to the given document declares
+	 *         that it needs XML Schema 1.1.
+	 */
+	private static boolean declaresXSD11(DOMDocument document, ContentModelManager contentModelManager) {
+		if (!document.hasSchemaLocation() && !document.hasNoNamespaceSchemaLocation()
+				&& !hasExternalSchemaGrammar(document) && document.getXMLModels().isEmpty()) {
+			return false;
+		}
+		for (String uri : contentModelManager.getLocalReferencedGrammarURIs(document)) {
+			if (!DOMUtils.isDTD(uri) && !DOMUtils.isRelaxNGUri(uri) && XSDVersionUtils.declaresXSD11(uri)) {
+				return true;
+			}
+		}
+		return false;
 	}
 
 	private static boolean hasExternalSchemaGrammar(DOMDocument document) {

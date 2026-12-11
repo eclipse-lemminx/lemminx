@@ -16,6 +16,7 @@ import org.eclipse.lemminx.dom.DOMDocument;
 import org.eclipse.lemminx.extensions.contentmodel.model.ContentModelManager;
 import org.eclipse.lemminx.extensions.contentmodel.model.ContentModelProvider;
 import org.eclipse.lemminx.extensions.xsd.contentmodel.CMXSDContentModelProvider;
+import org.eclipse.lemminx.extensions.xsd.participants.XSD11CodeActionParticipant;
 import org.eclipse.lemminx.extensions.xsd.participants.XSDCodeLensParticipant;
 import org.eclipse.lemminx.extensions.xsd.participants.XSDCompletionParticipant;
 import org.eclipse.lemminx.extensions.xsd.participants.XSDDefinitionParticipant;
@@ -30,6 +31,7 @@ import org.eclipse.lemminx.services.extensions.IHighlightingParticipant;
 import org.eclipse.lemminx.services.extensions.IReferenceParticipant;
 import org.eclipse.lemminx.services.extensions.IXMLExtension;
 import org.eclipse.lemminx.services.extensions.XMLExtensionsRegistry;
+import org.eclipse.lemminx.services.extensions.codeaction.ICodeActionParticipant;
 import org.eclipse.lemminx.services.extensions.codelens.ICodeLensParticipant;
 import org.eclipse.lemminx.services.extensions.completion.ICompletionParticipant;
 import org.eclipse.lemminx.services.extensions.diagnostics.IDiagnosticsParticipant;
@@ -54,6 +56,7 @@ public class XSDPlugin implements IXMLExtension {
 	private final IHighlightingParticipant highlightingParticipant;
 	private final IRenameParticipant renameParticipant;
 	private final IDocumentLinkParticipant documentLinkParticipant;
+	private final ICodeActionParticipant codeActionParticipant;
 	private XSDURIResolverExtension uiResolver;
 
 	private ContentModelManager contentModelManager;
@@ -67,6 +70,7 @@ public class XSDPlugin implements IXMLExtension {
 		highlightingParticipant = new XSDHighlightingParticipant();
 		renameParticipant = new XSDRenameParticipant();
 		documentLinkParticipant = new XSDDocumentLinkParticipant();
+		codeActionParticipant = new XSD11CodeActionParticipant();
 	}
 
 	@Override
@@ -87,8 +91,9 @@ public class XSDPlugin implements IXMLExtension {
 		uiResolver = new XSDURIResolverExtension(registry.getDocumentProvider());
 		registry.getResolverExtensionManager().registerResolver(uiResolver);
 		// register XSD content model provider
-		ContentModelProvider modelProvider = new CMXSDContentModelProvider(registry.getResolverExtensionManager());
 		contentModelManager = registry.getComponent(ContentModelManager.class);
+		ContentModelProvider modelProvider = new CMXSDContentModelProvider(registry.getResolverExtensionManager(),
+				contentModelManager);
 		contentModelManager.registerModelProvider(modelProvider);
 		// register completion, diagnostic participant
 		registry.registerCompletionParticipant(completionParticipant);
@@ -99,6 +104,7 @@ public class XSDPlugin implements IXMLExtension {
 		registry.registerHighlightingParticipant(highlightingParticipant);
 		registry.registerRenameParticipant(renameParticipant);
 		registry.registerDocumentLinkParticipant(documentLinkParticipant);
+		registry.registerCodeActionParticipant(codeActionParticipant);
 	}
 
 	@Override
@@ -112,6 +118,7 @@ public class XSDPlugin implements IXMLExtension {
 		registry.unregisterHighlightingParticipant(highlightingParticipant);
 		registry.unregisterRenameParticipant(renameParticipant);
 		registry.unregisterDocumentLinkParticipant(documentLinkParticipant);
+		registry.unregisterCodeActionParticipant(codeActionParticipant);
 	}
 
 	public ContentModelManager getContentModelManager() {

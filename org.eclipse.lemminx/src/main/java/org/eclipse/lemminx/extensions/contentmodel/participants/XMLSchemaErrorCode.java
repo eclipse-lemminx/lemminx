@@ -19,10 +19,12 @@ import java.util.Map;
 
 import org.apache.xerces.impl.XMLEntityManager;
 import org.apache.xerces.util.URI.MalformedURIException;
+import org.apache.xerces.xni.QName;
 import org.apache.xerces.xni.XMLLocator;
 import org.eclipse.lemminx.dom.DOMAttr;
 import org.eclipse.lemminx.dom.DOMDocument;
 import org.eclipse.lemminx.dom.DOMElement;
+import org.eclipse.lemminx.dom.DOMNode;
 import org.eclipse.lemminx.dom.DOMRange;
 import org.eclipse.lemminx.dom.NoNamespaceSchemaLocation;
 import org.eclipse.lemminx.dom.SchemaLocation;
@@ -154,6 +156,20 @@ public enum XMLSchemaErrorCode implements IXMLErrorCode {
 	KeyRefReferNotFound, //
 	UnknownField, //
 
+	// ---------- XML Schema 1.1 ----------
+
+	cos_element_consistent_4_a("cos-element-consistent.4.a"), //
+	cvc_assertion("cvc-assertion"), //
+	cvc_assertion_failure_mesg("cvc-assertion-failure-mesg"), //
+	cvc_assertions_valid("cvc-assertions-valid"), //
+	cvc_assertions_valid_union_attr("cvc-assertions-valid-union-attr"), //
+	cvc_assertions_valid_union_elem("cvc-assertions-valid-union-elem"), //
+	cvc_datatype_valid_4_1_4("cvc-datatype-valid.4.1.4"), //
+	cvc_datatype_valid_attr_4_1_4("cvc-datatype-valid_attr.4.1.4"), //
+	cvc_explicitTimezone_valid("cvc-explicitTimezone-valid"), //
+	cvc_maxScale_valid("cvc-maxScale-valid"), //
+	cvc_minScale_valid("cvc-minScale-valid"), //
+
 	// ---------- Schema references ----------
 
 	TargetNamespace_1("TargetNamespace.1"), //
@@ -215,6 +231,10 @@ public enum XMLSchemaErrorCode implements IXMLErrorCode {
 	public static Range toLSPRange(XMLLocator location, XMLSchemaErrorCode code, Object[] arguments,
 			DOMDocument document) {
 		int offset = location.getCharacterOffset() - 1;
+		if (tellsValueOwner(arguments) && !isInDocument(location, document)) {
+			// The value is in an external entity, and the offset is relative to it
+			return null;
+		}
 		// adjust positions
 		switch (code) {
 
@@ -242,7 +262,18 @@ public enum XMLSchemaErrorCode implements IXMLErrorCode {
 			case cvc_type_3_1_2:
 			case src_element_3:
 			case UndeclaredPrefix:
+			case cos_element_consistent_4_a:
 				return XMLPositionUtility.selectStartTagName(offset, document);
+
+			case cvc_assertion:
+			case cvc_assertion_failure_mesg: {
+				// The assertion of the type of an attribute is about its value
+				Range range = selectAttributeValueToldByParser(arguments, offset, document);
+				if (range != null) {
+					return range;
+				}
+				return XMLPositionUtility.selectStartTagName(offset, document);
+			}
 
 			// ---------- Select first non-whitespace text ----------
 
@@ -310,8 +341,10 @@ public enum XMLSchemaErrorCode implements IXMLErrorCode {
 
 			case cvc_elt_5_2_2_2_1:
 			case cvc_elt_5_2_2_2_2:
-			case FixedDiffersFromActual: {
-				DOMElement element = (DOMElement) document.findNodeAt(offset);
+			case FixedDiffersFromActual:
+			// The attributes may have the same value
+			case cvc_assertions_valid_union_elem: {
+				DOMElement element = findElementAt(offset, document);
 				if (element != null && DOMUtils.containsTextOnly(element)) {
 					return XMLPositionUtility.selectTrimmedText(offset, document);
 				}
@@ -321,16 +354,30 @@ public enum XMLSchemaErrorCode implements IXMLErrorCode {
 			// ---------- Select pattern value ----------
 
 			case cvc_pattern_valid: {
+				Range result = selectValueToldByParser(arguments, offset, document);
+				if (result != null) {
+					return result;
+				}
 				String value = getString(arguments[0]);
-				Range result = XMLPositionUtility.selectAttributeValueByGivenValueAt(value, offset, document);
+				result = XMLPositionUtility.selectAttributeValueByGivenValueAt(value, offset, document);
 				if (result != null) {
 					return result;
 				}
 				return XMLPositionUtility.selectTrimmedText(offset, document);
 			}
 
+			case cvc_assertions_valid_union_attr: {
+				Range told = selectValueToldByParser(arguments, offset, document);
+				if (told != null) {
+					return told;
+				}
+				return XMLPositionUtility.selectAttributeValueFromGivenValue(getString(arguments[0]), offset,
+						document);
+			}
+
 			// ---------- Value validation (attribute value or text) ----------
 
+			case cvc_assertions_valid:
 			case cvc_type_3_1_3:
 			case cvc_datatype_valid_1_2_1:
 			case cvc_datatype_valid_1_2_2:
@@ -344,24 +391,27 @@ public enum XMLSchemaErrorCode implements IXMLErrorCode {
 			case cvc_maxInclusive_valid:
 			case cvc_minExclusive_valid:
 			case cvc_minInclusive_valid:
-			case cvc_totalDigits_valid: {
+			case cvc_totalDigits_valid:
+			case cvc_datatype_valid_4_1_4:
+			case cvc_datatype_valid_attr_4_1_4:
+			case cvc_explicitTimezone_valid:
+			case cvc_maxScale_valid:
+			case cvc_minScale_valid: {
 				// this error can occur for attribute value or text
-				// Try for attribute value
-				String attrValue = getString(arguments[0]);
-				Range range = XMLPositionUtility.selectAttributeValueFromGivenValue(attrValue, offset, document);
-				if (range != null) {
-					return range;
-				} else {
-					// Try with text
-					DOMElement element = (DOMElement) document.findNodeAt(offset);
-					if (element != null && element.isEmpty()) {
-						return XMLPositionUtility.selectStartTagName(element);
-					} else if (DOMUtils.containsTextOnly(element)) {
-						return XMLPositionUtility.selectTrimmedText(offset, document);
-					} else {
-						return XMLPositionUtility.selectFirstChild(offset, document);
+				Range told = selectValueToldByParser(arguments, offset, document);
+				if (told != null) {
+					return told;
+				}
+				if (!isAfterStartTag(offset, document)) {
+					// Try for attribute value
+					String attrValue = getString(arguments[0]);
+					Range range = XMLPositionUtility.selectAttributeValueFromGivenValue(attrValue, offset, document);
+					if (range != null) {
+						return range;
 					}
 				}
+				// Try with text
+				return selectElementValue(offset, document);
 			}
 
 			// ---------- ID/IDREF validation ----------
@@ -505,6 +555,70 @@ public enum XMLSchemaErrorCode implements IXMLErrorCode {
 		if (sharedSettings != null
 				&& sharedSettings.getWorkspaceSettings().isResourceOperationSupported(ResourceOperationKind.Create)) {
 			codeActions.put(schema_reference_4.getCode(), new schema_reference_4CodeAction());
+		}
+	}
+
+	// The parser may tell whose value is invalid, so that it hasn't to be searched:
+	// it adds to the arguments the name of the element, and the name of the
+	// attribute (null for the content of the element).
+	// Returns null when the parser doesn't tell it.
+	private static Range selectValueToldByParser(Object[] arguments, int offset, DOMDocument document) {
+		if (!tellsValueOwner(arguments)) {
+			return null;
+		}
+		Range range = selectAttributeValueToldByParser(arguments, offset, document);
+		return range != null ? range : selectElementValue(offset, document);
+	}
+
+	private static boolean tellsValueOwner(Object[] arguments) {
+		int count = arguments != null ? arguments.length : 0;
+		return count >= 2 && arguments[count - 2] instanceof QName;
+	}
+
+	private static boolean isInDocument(XMLLocator location, DOMDocument document) {
+		String systemId = location.getExpandedSystemId();
+		return systemId == null || systemId.endsWith(document.getDocumentURI());
+	}
+
+	// Returns null when the parser doesn't tell that the value is the one of an
+	// attribute.
+	private static Range selectAttributeValueToldByParser(Object[] arguments, int offset, DOMDocument document) {
+		int count = arguments.length;
+		if (count < 2 || !(arguments[count - 2] instanceof QName) || !(arguments[count - 1] instanceof QName)) {
+			return null;
+		}
+		return XMLPositionUtility.selectAttributeValueAt(((QName) arguments[count - 1]).rawname, offset, document);
+	}
+
+	// Xerces reports the errors of the attributes at the end of the start tag, and
+	// the errors of the content at the end of the element
+	private static boolean isAfterStartTag(int offset, DOMDocument document) {
+		DOMNode node = document.findNodeAt(offset);
+		if (node == null || !node.isElement()) {
+			return false;
+		}
+		DOMElement element = (DOMElement) node;
+		return element.isStartTagClosed() && !element.isSelfClosed() && offset > element.getStartTagCloseOffset();
+	}
+
+	// The offset of an error in an external entity is relative to that entity: in
+	// the document it may be outside of the elements
+	private static DOMElement findElementAt(int offset, DOMDocument document) {
+		DOMNode node = document.findNodeAt(offset);
+		return node != null && node.isElement() ? (DOMElement) node : null;
+	}
+
+	private static Range selectElementValue(int offset, DOMDocument document) {
+		DOMElement element = findElementAt(offset, document);
+		if (element == null) {
+			return null;
+		}
+		if (element.isEmpty()) {
+			return XMLPositionUtility.selectStartTagName(element);
+		} else if (DOMUtils.containsTextOnly(element)) {
+			return XMLPositionUtility.selectTrimmedText(offset, document);
+		} else {
+			return XMLPositionUtility.selectFirstChild(offset, document);
 		}
 	}
 

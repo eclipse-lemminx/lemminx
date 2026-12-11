@@ -1,0 +1,42 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<xs:schema xmlns:xs="http://www.w3.org/2001/XMLSchema"
+	xmlns:vc="http://www.w3.org/2007/XMLSchema-versioning" vc:minVersion="1.1"
+	xmlns:s="urn:shapes" targetNamespace="urn:shapes" elementFormDefault="qualified">
+	<xs:attribute name="id" type="xs:string">
+		<xs:annotation>
+			<xs:documentation>The identifier of the shape</xs:documentation>
+		</xs:annotation>
+	</xs:attribute>
+	<xs:attribute name="kind" type="xs:string">
+		<xs:annotation>
+			<xs:documentation>The kind of the shape</xs:documentation>
+		</xs:annotation>
+	</xs:attribute>
+	<xs:attribute name="name" type="xs:string">
+		<xs:annotation>
+			<xs:documentation>The qualified name of the shape</xs:documentation>
+		</xs:annotation>
+	</xs:attribute>
+	<xs:element name="shapes">
+		<xs:complexType>
+			<xs:sequence>
+				<xs:element name="shape" maxOccurs="unbounded">
+					<xs:alternative test="not(@s:kind) and not(@name)" type="s:unknownType" />
+					<xs:alternative type="s:knownType" />
+				</xs:element>
+			</xs:sequence>
+		</xs:complexType>
+	</xs:element>
+	<xs:complexType name="unknownType">
+		<xs:attribute ref="s:id" />
+		<xs:attribute ref="s:name" />
+	</xs:complexType>
+	<xs:complexType name="knownType">
+		<xs:attribute ref="s:kind" />
+		<xs:attribute name="name" type="xs:string">
+			<xs:annotation>
+				<xs:documentation>The name of the shape</xs:documentation>
+			</xs:annotation>
+		</xs:attribute>
+	</xs:complexType>
+</xs:schema>

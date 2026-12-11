@@ -22,6 +22,7 @@ import org.eclipse.lemminx.extensions.contentmodel.generator.XMLElementGenerator
 import org.eclipse.lemminx.services.extensions.completion.AbstractAttributeCompletionResolver;
 import org.eclipse.lemminx.services.extensions.completion.ICompletionItemResolverRequest;
 import org.eclipse.lemminx.uriresolver.CacheResourceDownloadingException;
+import org.eclipse.lemminx.utils.StringUtils;
 import org.eclipse.lsp4j.CompletionItem;
 import org.eclipse.lsp4j.MarkupContent;
 import org.eclipse.lsp4j.jsonrpc.CancelChecker;
@@ -46,7 +47,8 @@ public class AttributeNameCompletionResolver extends AbstractAttributeCompletion
 				CMElementDeclaration cmElement = cmDocument.findCMElement(element,
 						element.getNamespaceURI());
 				if (cmElement != null) {
-					MarkupContent documentation = getDocumentationForAttributeValue(cmElement, attributeName, request);
+					MarkupContent documentation = getDocumentationForAttributeValue(cmElement, element, attributeName,
+							request);
 					if (documentation != null) {
 						toResolve.setDocumentation(documentation);
 						return;
@@ -58,14 +60,30 @@ public class AttributeNameCompletionResolver extends AbstractAttributeCompletion
 
 	}
 
-	private static MarkupContent getDocumentationForAttributeValue(CMElementDeclaration cmElement, String attributeName,
-			ICompletionItemResolverRequest request) {
-		CMAttributeDeclaration cmAttribute = cmElement.findCMAttribute(attributeName, null);
+	private static MarkupContent getDocumentationForAttributeValue(CMElementDeclaration cmElement, DOMElement element,
+			String attributeName, ICompletionItemResolverRequest request) {
+		// The same attributes that completion proposes, with the same names
+		CMAttributeDeclaration cmAttribute = cmElement.getPossibleAttributes(element).stream()
+				.filter(attribute -> attributeName.equals(getProposedName(attribute, element))).findFirst()
+				.orElse(null);
+		if (cmAttribute == null) {
+			cmAttribute = cmElement.findCMAttribute(attributeName, null);
+		}
 		if (cmAttribute != null) {
 			return XMLElementGenerator.createMarkupContent(cmAttribute, cmElement,
 					request);
 		}
 		return null;
+	}
+
+	// The name that completion proposes for the attribute
+	private static String getProposedName(CMAttributeDeclaration attribute, DOMElement element) {
+		String namespace = attribute.getNamespace();
+		if (StringUtils.isEmpty(namespace)) {
+			return attribute.getLocalName();
+		}
+		String prefix = element.getPrefix(namespace);
+		return attribute.getName(prefix != null ? prefix : attribute.getPrefix());
 	}
 
 }

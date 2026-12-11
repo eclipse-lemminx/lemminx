@@ -1,0 +1,28 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<xs:schema xmlns:xs="http://www.w3.org/2001/XMLSchema"
+	xmlns:vc="http://www.w3.org/2007/XMLSchema-versioning" vc:minVersion="1.1">
+	<xs:complexType name="listType">
+		<xs:sequence>
+			<xs:element name="item" maxOccurs="unbounded">
+				<xs:complexType>
+					<xs:attribute name="id" type="xs:string" />
+				</xs:complexType>
+			</xs:element>
+		</xs:sequence>
+	</xs:complexType>
+	<xs:element name="lists">
+		<xs:complexType>
+			<xs:sequence>
+				<xs:element name="first" type="listType">
+					<xs:unique name="uniqueId">
+						<xs:selector xpath="item" />
+						<xs:field xpath="@id" />
+					</xs:unique>
+				</xs:element>
+				<xs:element name="second" type="listType">
+					<xs:unique ref="uniqueId" />
+				</xs:element>
+			</xs:sequence>
+		</xs:complexType>
+	</xs:element>
+</xs:schema>
