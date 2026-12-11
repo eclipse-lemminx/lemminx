@@ -240,6 +240,13 @@ public class CMXSDDocument implements CMDocument, XSElementDeclHelper {
 			}
 			// Refine CMElementDeclaration with specific type.
 			XSTypeDefinition exactType = findXsiType(elt);
+			if (exactType == null) {
+				// Like in the validator, xsi:type wins over the type alternatives
+				exactType = XSDTypeAlternativeResolver.findType(declaration.getElementDeclaration(), elt);
+				if (exactType == declaration.getElementDeclaration().getTypeDefinition()) {
+					exactType = null;
+				}
+			}
 			if (exactType != null) {
 				CMXSDElementDeclaration baseDeclaration = declaration;
 				Map<XSTypeDefinition, CMXSDElementDeclaration> refinedElementMappingsForDeclaration =

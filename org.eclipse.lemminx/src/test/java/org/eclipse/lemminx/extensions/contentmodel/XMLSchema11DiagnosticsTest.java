@@ -12,6 +12,7 @@
 package org.eclipse.lemminx.extensions.contentmodel;
 
 import static org.eclipse.lemminx.XMLAssert.d;
+import static org.junit.jupiter.api.Assertions.assertFalse;
 
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
@@ -19,6 +20,7 @@ import java.nio.file.Paths;
 
 import org.eclipse.lemminx.AbstractCacheBasedTest;
 import org.eclipse.lemminx.XMLAssert;
+import org.eclipse.lemminx.XMLAssert.SettingsSaveContext;
 import org.eclipse.lemminx.extensions.contentmodel.participants.XMLSchemaErrorCode;
 import org.eclipse.lemminx.extensions.contentmodel.settings.ContentModelSettings;
 import org.eclipse.lemminx.extensions.contentmodel.settings.SchemaVersion;
@@ -27,6 +29,7 @@ import org.eclipse.lemminx.extensions.xsd.participants.XSDErrorCode;
 import org.eclipse.lemminx.services.XMLLanguageService;
 import org.eclipse.lemminx.services.extensions.diagnostics.IXMLErrorCode;
 import org.eclipse.lsp4j.CompletionItem;
+import org.eclipse.lsp4j.CompletionList;
 import org.eclipse.lsp4j.Diagnostic;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.condition.EnabledIf;
@@ -280,6 +283,46 @@ public class XMLSchema11DiagnosticsTest extends AbstractCacheBasedTest {
 	}
 
 	@Test
+	public void completionOfElementsWithTypeAlternative() throws Exception {
+		CompletionList list = testShapeCompletionFor("<shape kind=\"circle\">|</shape>", false,
+				new CompletionItem("center"));
+		assertNoCompletion(list, "side", "description");
+		list = testShapeCompletionFor("<shape kind=\"square\">|</shape>", false, new CompletionItem("side"));
+		assertNoCompletion(list, "center", "description");
+	}
+
+	@Test
+	public void completionOfElementsWithDefaultTypeAlternative() throws Exception {
+		CompletionList list = testShapeCompletionFor("<shape kind=\"triangle\">|</shape>", false,
+				new CompletionItem("description"));
+		assertNoCompletion(list, "center", "side");
+		// An attribute that is being typed
+		list = testShapeCompletionFor("<shape kind=>|</shape>", false, new CompletionItem("description"));
+		assertNoCompletion(list, "center", "side");
+	}
+
+	@Test
+	public void completionInsideChildOfTypeAlternative() throws Exception {
+		testShapeCompletionFor("<shape kind=\"circle\"><center>|</center></shape>", false, new CompletionItem("x"));
+	}
+
+	@Test
+	public void completionOfAttributesWithTypeAlternative() throws Exception {
+		CompletionList list = testShapeCompletionFor("<shape kind=\"circle\" |/>", false,
+				new CompletionItem("filled"));
+		assertNoCompletion(list, "kind");
+	}
+
+	@Test
+	public void completionWithTypeAlternativeWithFullXPath() throws Exception {
+		CompletionList list = testShapeCompletionFor("<shape kind=\"circle\">|</shape>", true,
+				new CompletionItem("center"));
+		assertNoCompletion(list, "side", "description");
+		list = testShapeCompletionFor("<shape kind=\"triangle\">|</shape>", true, new CompletionItem("description"));
+		assertNoCompletion(list, "center", "side");
+	}
+
+	@Test
 	public void xsdWithVcMinVersion() throws Exception {
 		testXSDDiagnosticsFor(readXSD("assert.xsd"), settings(SchemaVersion.auto, false));
 	}
@@ -338,6 +381,25 @@ public class XMLSchema11DiagnosticsTest extends AbstractCacheBasedTest {
 		validation.getSchema().setFullXPathForTypeAlternatives(fullXPathForTypeAlternatives);
 		settings.setValidation(validation);
 		return settings;
+	}
+
+	private static CompletionList testShapeCompletionFor(String shape, boolean fullXPathForTypeAlternatives,
+			CompletionItem... expected) throws Exception {
+		String xml = "<shapes xmlns:xsi=\"http://www.w3.org/2001/XMLSchema-instance\"\r\n" + //
+				"	xsi:noNamespaceSchemaLocation=\"xsd/xsd11/alternative-children"
+				+ (fullXPathForTypeAlternatives ? "-full-xpath" : "") + ".xsd\">\r\n" + //
+				"	" + shape + "\r\n" + //
+				"</shapes>";
+		return XMLAssert.testCompletionFor(new XMLLanguageService(), xml, null,
+				ls -> ls.doSave(new SettingsSaveContext(settings(SchemaVersion.auto, fullXPathForTypeAlternatives))),
+				"src/test/resources/shapes.xml", null, true, expected);
+	}
+
+	private static void assertNoCompletion(CompletionList list, String... labels) {
+		for (String label : labels) {
+			assertFalse(list.getItems().stream().anyMatch(item -> label.equals(item.getLabel())),
+					() -> "Unexpected completion item: " + label);
+		}
 	}
 
 	private static void testDiagnosticsFor(String xml, ContentModelSettings settings, Diagnostic... expected) {

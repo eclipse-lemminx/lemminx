@@ -1,0 +1,41 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<xs:schema xmlns:xs="http://www.w3.org/2001/XMLSchema"
+	xmlns:vc="http://www.w3.org/2007/XMLSchema-versioning" vc:minVersion="1.1">
+	<xs:element name="shapes">
+		<xs:complexType>
+			<xs:sequence>
+				<xs:element name="shape" maxOccurs="unbounded">
+					<xs:alternative test="@kind = 'circle'" type="circleType" />
+					<xs:alternative test="@kind = 'square'" type="squareType" />
+					<xs:alternative type="otherType" />
+				</xs:element>
+			</xs:sequence>
+		</xs:complexType>
+	</xs:element>
+	<xs:complexType name="circleType">
+		<xs:sequence>
+			<xs:element name="center" type="pointType" />
+			<xs:element name="radius" type="xs:decimal" />
+		</xs:sequence>
+		<xs:attribute name="kind" type="xs:string" />
+		<xs:attribute name="filled" type="xs:boolean" />
+	</xs:complexType>
+	<xs:complexType name="squareType">
+		<xs:sequence>
+			<xs:element name="side" type="xs:decimal" />
+		</xs:sequence>
+		<xs:attribute name="kind" type="xs:string" />
+	</xs:complexType>
+	<xs:complexType name="otherType">
+		<xs:sequence>
+			<xs:element name="description" type="xs:string" />
+		</xs:sequence>
+		<xs:attribute name="kind" type="xs:string" />
+	</xs:complexType>
+	<xs:complexType name="pointType">
+		<xs:sequence>
+			<xs:element name="x" type="xs:decimal" />
+			<xs:element name="y" type="xs:decimal" />
+		</xs:sequence>
+	</xs:complexType>
+</xs:schema>
