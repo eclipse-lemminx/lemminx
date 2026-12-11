@@ -11,7 +11,9 @@
 *******************************************************************************/
 package org.eclipse.lemminx.extensions.contentmodel;
 
+import static org.eclipse.lemminx.XMLAssert.c;
 import static org.eclipse.lemminx.XMLAssert.d;
+import static org.eclipse.lemminx.XMLAssert.te;
 import static org.junit.jupiter.api.Assertions.assertFalse;
 
 import java.nio.charset.StandardCharsets;
@@ -31,6 +33,7 @@ import org.eclipse.lemminx.services.extensions.diagnostics.IXMLErrorCode;
 import org.eclipse.lsp4j.CompletionItem;
 import org.eclipse.lsp4j.CompletionList;
 import org.eclipse.lsp4j.Diagnostic;
+import org.eclipse.lsp4j.MarkupKind;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.condition.EnabledIf;
 
@@ -415,6 +418,24 @@ public class XMLSchema11DiagnosticsTest extends AbstractCacheBasedTest {
 		// The attributes that are valid only with another type are not proposed
 		list = testShapeCompletionFor("<shape kind=\"square\" |/>", false);
 		assertNoCompletion(list, "id", "kind", "filled");
+	}
+
+	@Test
+	public void completionResolveOfQualifiedAttributes() throws Exception {
+		// s:id is declared by the current type, s:kind is what selects another type
+		String xml = "<s:shapes xmlns:s=\"urn:shapes\" xmlns:xsi=\"http://www.w3.org/2001/XMLSchema-instance\"\r\n" + //
+				"	xsi:schemaLocation=\"urn:shapes xsd/xsd11/alternative-qualified.xsd\">\r\n" + //
+				"	<s:shape | />\r\n" + //
+				"</s:shapes>";
+		XMLAssert.testCompletionItemResolveFor(xml, null, "src/test/resources/shapes.xml", null, //
+				c("s:id", te(2, 10, 2, 10, "s:id=\"\""), "s:id", //
+						"The identifier of the shape" + System.lineSeparator() + System.lineSeparator()
+								+ "Source: alternative-qualified.xsd",
+						MarkupKind.PLAINTEXT), //
+				c("s:kind", te(2, 10, 2, 10, "s:kind=\"\""), "s:kind", //
+						"The kind of the shape" + System.lineSeparator() + System.lineSeparator()
+								+ "Source: alternative-qualified.xsd",
+						MarkupKind.PLAINTEXT));
 	}
 
 	@Test
