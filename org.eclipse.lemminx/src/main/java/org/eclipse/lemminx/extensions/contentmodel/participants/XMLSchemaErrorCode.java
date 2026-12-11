@@ -340,7 +340,7 @@ public enum XMLSchemaErrorCode implements IXMLErrorCode {
 			case FixedDiffersFromActual:
 			// The attributes may have the same value
 			case cvc_assertions_valid_union_elem: {
-				DOMElement element = (DOMElement) document.findNodeAt(offset);
+				DOMElement element = findElementAt(offset, document);
 				if (element != null && DOMUtils.containsTextOnly(element)) {
 					return XMLPositionUtility.selectTrimmedText(offset, document);
 				}
@@ -588,9 +588,19 @@ public enum XMLSchemaErrorCode implements IXMLErrorCode {
 		return element.isStartTagClosed() && !element.isSelfClosed() && offset > element.getStartTagCloseOffset();
 	}
 
+	// The offset of an error in an external entity is relative to that entity: in
+	// the document it may be outside of the elements
+	private static DOMElement findElementAt(int offset, DOMDocument document) {
+		DOMNode node = document.findNodeAt(offset);
+		return node != null && node.isElement() ? (DOMElement) node : null;
+	}
+
 	private static Range selectElementValue(int offset, DOMDocument document) {
-		DOMElement element = (DOMElement) document.findNodeAt(offset);
-		if (element != null && element.isEmpty()) {
+		DOMElement element = findElementAt(offset, document);
+		if (element == null) {
+			return null;
+		}
+		if (element.isEmpty()) {
 			return XMLPositionUtility.selectStartTagName(element);
 		} else if (DOMUtils.containsTextOnly(element)) {
 			return XMLPositionUtility.selectTrimmedText(offset, document);
