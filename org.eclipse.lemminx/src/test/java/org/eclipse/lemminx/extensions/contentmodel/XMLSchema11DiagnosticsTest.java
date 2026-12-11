@@ -147,6 +147,41 @@ public class XMLSchema11DiagnosticsTest extends AbstractCacheBasedTest {
 	}
 
 	@Test
+	public void facetOnAttributeWithTheValueOfOtherAttributes() throws Exception {
+		// The parser tells the attribute: the other ones have the same value, but they
+		// are valid
+		String xml = "<items xmlns:xsi=\"http://www.w3.org/2001/XMLSchema-instance\"\r\n" + //
+				"	xsi:noNamespaceSchemaLocation=\"src/test/resources/xsd/simpleContentWithAttributes.xsd\">\r\n" + //
+				"	<item code=\"A123\" note=\"A123\">a</item>\r\n" + //
+				"	<item note=\"A123\" code=\"A123\">a</item>\r\n" + //
+				"	<item kind=\"A123\" note=\"A123\">a</item>\r\n" + //
+				"	<item note=\"A123\" kind=\"A123\">a</item>\r\n" + //
+				"</items>";
+		testDiagnosticsFor(xml, settings(SchemaVersion.auto, false),
+				d(2, 12, 2, 18, XMLSchemaErrorCode.cvc_maxlength_valid), //
+				d(2, 12, 2, 18, XMLSchemaErrorCode.cvc_attribute_3), //
+				d(3, 24, 3, 30, XMLSchemaErrorCode.cvc_maxlength_valid), //
+				d(3, 24, 3, 30, XMLSchemaErrorCode.cvc_attribute_3), //
+				d(4, 12, 4, 18, XMLSchemaErrorCode.cvc_pattern_valid), //
+				d(4, 12, 4, 18, XMLSchemaErrorCode.cvc_attribute_3), //
+				d(5, 24, 5, 30, XMLSchemaErrorCode.cvc_pattern_valid), //
+				d(5, 24, 5, 30, XMLSchemaErrorCode.cvc_attribute_3));
+	}
+
+	@Test
+	public void facetOnContentOfSelfClosedElement() throws Exception {
+		// The parser tells that it's the content: the attribute has the same value,
+		// but it is valid
+		String xml = "<items xmlns:xsi=\"http://www.w3.org/2001/XMLSchema-instance\"\r\n" + //
+				"	xsi:noNamespaceSchemaLocation=\"src/test/resources/xsd/simpleContentWithAttributes.xsd\">\r\n" + //
+				"	<item note=\"\" />\r\n" + //
+				"</items>";
+		testDiagnosticsFor(xml, settings(SchemaVersion.auto, false),
+				d(2, 2, 2, 6, XMLSchemaErrorCode.cvc_minlength_valid), //
+				d(2, 2, 2, 6, XMLSchemaErrorCode.cvc_complex_type_2_2));
+	}
+
+	@Test
 	public void assertionOnUnionAttribute() throws Exception {
 		// The value of the second attribute is the same, but it is valid
 		String xml = "<pair xmlns:xsi=\"http://www.w3.org/2001/XMLSchema-instance\"\r\n" + //
@@ -154,9 +189,7 @@ public class XMLSchema11DiagnosticsTest extends AbstractCacheBasedTest {
 				"	first=\"20\" second=\"20\" />";
 		testDiagnosticsFor(xml, settings(SchemaVersion.auto, false),
 				d(2, 7, 2, 11, XMLSchemaErrorCode.cvc_assertions_valid_union_attr), //
-				// cvc-datatype-valid.1.2.3 doesn't tell the attribute, so it is selected by
-				// value
-				d(2, 19, 2, 23, XMLSchemaErrorCode.cvc_datatype_valid_1_2_3), //
+				d(2, 7, 2, 11, XMLSchemaErrorCode.cvc_datatype_valid_1_2_3), //
 				d(2, 7, 2, 11, XMLSchemaErrorCode.cvc_attribute_3));
 	}
 

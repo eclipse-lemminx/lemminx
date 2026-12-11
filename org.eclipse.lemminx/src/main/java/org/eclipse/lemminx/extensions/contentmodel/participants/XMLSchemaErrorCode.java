@@ -19,6 +19,7 @@ import java.util.Map;
 
 import org.apache.xerces.impl.XMLEntityManager;
 import org.apache.xerces.util.URI.MalformedURIException;
+import org.apache.xerces.xni.QName;
 import org.apache.xerces.xni.XMLLocator;
 import org.eclipse.lemminx.dom.DOMAttr;
 import org.eclipse.lemminx.dom.DOMDocument;
@@ -341,8 +342,12 @@ public enum XMLSchemaErrorCode implements IXMLErrorCode {
 			// ---------- Select pattern value ----------
 
 			case cvc_pattern_valid: {
+				Range result = selectValueToldByParser(arguments, offset, document);
+				if (result != null) {
+					return result;
+				}
 				String value = getString(arguments[0]);
-				Range result = XMLPositionUtility.selectAttributeValueByGivenValueAt(value, offset, document);
+				result = XMLPositionUtility.selectAttributeValueByGivenValueAt(value, offset, document);
 				if (result != null) {
 					return result;
 				}
@@ -397,6 +402,10 @@ public enum XMLSchemaErrorCode implements IXMLErrorCode {
 			case cvc_maxScale_valid:
 			case cvc_minScale_valid: {
 				// this error can occur for attribute value or text
+				Range told = selectValueToldByParser(arguments, offset, document);
+				if (told != null) {
+					return told;
+				}
 				if (!isAfterStartTag(offset, document)) {
 					// Try for attribute value
 					String attrValue = getString(arguments[0]);
@@ -569,6 +578,25 @@ public enum XMLSchemaErrorCode implements IXMLErrorCode {
 			}
 		}
 		return XMLPositionUtility.selectAttributeValue(found);
+	}
+
+	// The parser may tell whose value is invalid, so that it hasn't to be searched:
+	// it adds to the arguments the name of the element, and the name of the
+	// attribute (null for the content of the element).
+	// Returns null when the parser doesn't tell it.
+	private static Range selectValueToldByParser(Object[] arguments, int offset, DOMDocument document) {
+		int count = arguments.length;
+		if (count < 2 || !(arguments[count - 2] instanceof QName)) {
+			return null;
+		}
+		Object attribute = arguments[count - 1];
+		if (attribute instanceof QName) {
+			Range range = XMLPositionUtility.selectAttributeValueAt(((QName) attribute).rawname, offset, document);
+			if (range != null) {
+				return range;
+			}
+		}
+		return selectElementValue(offset, document);
 	}
 
 	// Xerces reports the errors of the attributes at the end of the start tag, and
