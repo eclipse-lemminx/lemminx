@@ -231,6 +231,10 @@ public enum XMLSchemaErrorCode implements IXMLErrorCode {
 	public static Range toLSPRange(XMLLocator location, XMLSchemaErrorCode code, Object[] arguments,
 			DOMDocument document) {
 		int offset = location.getCharacterOffset() - 1;
+		if (tellsValueOwner(arguments) && !isInDocument(location, document)) {
+			// The value is in an external entity, and the offset is relative to it
+			return null;
+		}
 		// adjust positions
 		switch (code) {
 
@@ -559,12 +563,21 @@ public enum XMLSchemaErrorCode implements IXMLErrorCode {
 	// attribute (null for the content of the element).
 	// Returns null when the parser doesn't tell it.
 	private static Range selectValueToldByParser(Object[] arguments, int offset, DOMDocument document) {
-		int count = arguments.length;
-		if (count < 2 || !(arguments[count - 2] instanceof QName)) {
+		if (!tellsValueOwner(arguments)) {
 			return null;
 		}
 		Range range = selectAttributeValueToldByParser(arguments, offset, document);
 		return range != null ? range : selectElementValue(offset, document);
+	}
+
+	private static boolean tellsValueOwner(Object[] arguments) {
+		int count = arguments != null ? arguments.length : 0;
+		return count >= 2 && arguments[count - 2] instanceof QName;
+	}
+
+	private static boolean isInDocument(XMLLocator location, DOMDocument document) {
+		String systemId = location.getExpandedSystemId();
+		return systemId == null || systemId.endsWith(document.getDocumentURI());
 	}
 
 	// Returns null when the parser doesn't tell that the value is the one of an

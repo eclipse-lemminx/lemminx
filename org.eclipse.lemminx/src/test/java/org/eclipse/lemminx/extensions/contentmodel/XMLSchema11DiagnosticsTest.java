@@ -225,10 +225,9 @@ public class XMLSchema11DiagnosticsTest extends AbstractCacheBasedTest {
 
 	@Test
 	public void facetOnAttributeInExternalEntity() throws Exception {
-		// The error of the entity is at an offset which, in the document, is in the
-		// XML declaration
-		String xml = "<?xml version=\"1.0\" encoding=\"UTF-8\"?>\r\n" + //
-				"<!DOCTYPE items [\r\n" + //
+		// The error of the entity is at an offset which, in the document, is inside
+		// the start tag of the root element
+		String xml = "<!DOCTYPE items [\r\n" + //
 				"	<!ENTITY item SYSTEM \"src/test/resources/xsd/simpleContentWithAttributes.ent\">\r\n" + //
 				"]>\r\n" + //
 				"<items xmlns:xsi=\"http://www.w3.org/2001/XMLSchema-instance\"\r\n" + //
@@ -239,8 +238,8 @@ public class XMLSchema11DiagnosticsTest extends AbstractCacheBasedTest {
 		ContentModelSettings settings = settings(SchemaVersion.auto, false);
 		settings.getValidation().setResolveExternalEntities(true);
 		testDiagnosticsFor(xml, settings, //
-				d(7, 12, 7, 18, XMLSchemaErrorCode.cvc_pattern_valid), //
-				d(7, 12, 7, 18, XMLSchemaErrorCode.cvc_attribute_3));
+				d(6, 12, 6, 18, XMLSchemaErrorCode.cvc_pattern_valid), //
+				d(6, 12, 6, 18, XMLSchemaErrorCode.cvc_attribute_3));
 	}
 
 	@Test
