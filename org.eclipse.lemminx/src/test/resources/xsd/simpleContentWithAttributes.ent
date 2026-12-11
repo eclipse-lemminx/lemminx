@@ -1,1 +1,2 @@
+<!-- The invalid item is at an offset which, in the document of the test, is inside the start tag of the root element -->
 <item kind="A123">a</item>
