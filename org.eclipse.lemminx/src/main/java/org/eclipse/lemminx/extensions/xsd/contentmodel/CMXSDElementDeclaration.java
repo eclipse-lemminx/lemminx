@@ -35,6 +35,7 @@ import org.apache.xerces.impl.xs.models.CMNodeFactory;
 import org.apache.xerces.impl.xs.models.XSCMValidator;
 import org.apache.xerces.impl.xs.util.XSObjectListImpl;
 import org.apache.xerces.xni.QName;
+import org.apache.xerces.xs.XSAttributeDeclaration;
 import org.apache.xerces.xs.XSAttributeUse;
 import org.apache.xerces.xs.XSComplexTypeDefinition;
 import org.apache.xerces.xs.XSConstants;
@@ -83,6 +84,8 @@ public class CMXSDElementDeclaration implements CMElementDeclaration {
 	private final XSTypeDefinition typeDefinition;
 
 	private Collection<CMAttributeDeclaration> attributes;
+
+	private Collection<CMAttributeDeclaration> possibleAttributes;
 
 	private Collection<CMElementDeclaration> elements;
 
@@ -144,6 +147,36 @@ public class CMXSDElementDeclaration implements CMElementDeclaration {
 			collectAttributesDeclaration(elementDeclaration, attributes);
 		}
 		return attributes;
+	}
+
+	@Override
+	public Collection<CMAttributeDeclaration> getPossibleAttributes(DOMElement parentElement) {
+		if (possibleAttributes == null) {
+			possibleAttributes = collectPossibleAttributes();
+		}
+		return possibleAttributes;
+	}
+
+	private Collection<CMAttributeDeclaration> collectPossibleAttributes() {
+		Collection<CMAttributeDeclaration> attributes = getAttributes();
+		Collection<XSAttributeUse> selectors = XSDTypeAlternativeResolver.findSelectorAttributes(elementDeclaration);
+		if (selectors.isEmpty()) {
+			return attributes;
+		}
+		// An attribute that selects a type alternative may not be in the current
+		// type: without proposing it the type of the element could not change
+		Collection<CMAttributeDeclaration> result = new ArrayList<>(attributes);
+		Set<String> names = new HashSet<>();
+		for (CMAttributeDeclaration attribute : attributes) {
+			names.add(attribute.getNamespace() + '#' + attribute.getLocalName());
+		}
+		for (XSAttributeUse attributeUse : selectors) {
+			XSAttributeDeclaration declaration = attributeUse.getAttrDeclaration();
+			if (names.add(declaration.getNamespace() + '#' + declaration.getName())) {
+				result.add(new CMXSDAttributeDeclaration(this, attributeUse));
+			}
+		}
+		return result;
 	}
 
 	private void collectAttributesDeclaration(XSElementDeclaration elementDecl,

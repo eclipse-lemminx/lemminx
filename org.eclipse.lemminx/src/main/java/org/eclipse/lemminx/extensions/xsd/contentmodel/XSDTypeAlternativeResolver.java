@@ -12,11 +12,17 @@
 package org.eclipse.lemminx.extensions.xsd.contentmodel;
 
 import java.lang.reflect.Method;
+import java.util.ArrayList;
+import java.util.Collection;
+import java.util.Collections;
 import java.util.HashSet;
+import java.util.LinkedHashSet;
 import java.util.Set;
 import java.util.Vector;
 import java.util.logging.Level;
 import java.util.logging.Logger;
+import java.util.regex.Matcher;
+import java.util.regex.Pattern;
 
 import org.apache.xerces.impl.xs.XMLSchemaValidator;
 import org.apache.xerces.impl.xs.XSElementDecl;
@@ -25,7 +31,10 @@ import org.apache.xerces.util.XMLAttributesImpl;
 import org.apache.xerces.xni.NamespaceContext;
 import org.apache.xerces.xni.QName;
 import org.apache.xerces.xni.XMLAttributes;
+import org.apache.xerces.xs.XSAttributeUse;
+import org.apache.xerces.xs.XSComplexTypeDefinition;
 import org.apache.xerces.xs.XSElementDeclaration;
+import org.apache.xerces.xs.XSObjectList;
 import org.apache.xerces.xs.XSTypeDefinition;
 import org.eclipse.lemminx.dom.DOMAttr;
 import org.eclipse.lemminx.dom.DOMElement;
@@ -53,7 +62,19 @@ class XSDTypeAlternativeResolver {
 	private static final Method GET_TYPE_DEFINITION = findMethod("org.apache.xerces.xs.XSTypeAlternative",
 			"getTypeDefinition");
 
+	private static final Method GET_TEST_STR = findMethod("org.apache.xerces.xs.XSTypeAlternative", "getTestStr");
+
 	private static final Object EVALUATOR = createEvaluator();
+
+	private static final String ANY_NAME = "*";
+
+	private static final String NC_NAME = "[\\p{L}_][\\p{L}\\p{N}._-]*";
+
+	private static final Pattern STRING_LITERAL = Pattern.compile("\"[^\"]*\"|'[^']*'");
+
+	// @name and attribute::name, with an optional prefix
+	private static final Pattern ATTRIBUTE_STEP = Pattern.compile("(?:@|\\battribute\\s*::)\\s*(?:(?:\\*|" + NC_NAME
+			+ ")\\s*:\\s*)?(\\*|" + NC_NAME + ")");
 
 	private XSDTypeAlternativeResolver() {
 	}
@@ -88,6 +109,61 @@ class XSDTypeAlternativeResolver {
 			LOGGER.log(Level.WARNING, "Error while evaluating the type alternatives of '" + declaration.getName() + "'",
 					e);
 			return null;
+		}
+	}
+
+	/**
+	 * Returns the attributes that can select a type alternative of the given
+	 * declaration: the ones that the tests of its type alternatives refer to.
+	 *
+	 * @param declaration the declaration of the element.
+	 * @return the attributes, as declared by the types that the element can have.
+	 */
+	static Collection<XSAttributeUse> findSelectorAttributes(XSElementDeclaration declaration) {
+		if (EVALUATOR == null || GET_TEST_STR == null || !(declaration instanceof XSElementDecl)) {
+			return Collections.emptyList();
+		}
+		try {
+			Object[] alternatives = (Object[]) GET_TYPE_ALTERNATIVES.invoke(declaration);
+			if (alternatives == null) {
+				return Collections.emptyList();
+			}
+			Set<String> names = new HashSet<>();
+			Set<XSTypeDefinition> types = new LinkedHashSet<>();
+			types.add(declaration.getTypeDefinition());
+			for (Object alternative : alternatives) {
+				types.add((XSTypeDefinition) GET_TYPE_DEFINITION.invoke(alternative));
+				collectAttributeNames((String) GET_TEST_STR.invoke(alternative), names);
+			}
+			Collection<XSAttributeUse> attributes = new ArrayList<>();
+			for (XSTypeDefinition type : types) {
+				if (type == null || type.getTypeCategory() != XSTypeDefinition.COMPLEX_TYPE) {
+					continue;
+				}
+				XSObjectList attributeUses = ((XSComplexTypeDefinition) type).getAttributeUses();
+				for (int i = 0; i < attributeUses.getLength(); i++) {
+					XSAttributeUse attributeUse = (XSAttributeUse) attributeUses.item(i);
+					if (names.contains(ANY_NAME) || names.contains(attributeUse.getAttrDeclaration().getName())) {
+						attributes.add(attributeUse);
+					}
+				}
+			}
+			return attributes;
+		} catch (ReflectiveOperationException | RuntimeException e) {
+			LOGGER.log(Level.WARNING, "Error while reading the type alternatives of '" + declaration.getName() + "'",
+					e);
+			return Collections.emptyList();
+		}
+	}
+
+	// The prefixes are ignored: the attributes are matched by local name
+	private static void collectAttributeNames(String test, Set<String> names) {
+		if (test == null) {
+			return;
+		}
+		Matcher matcher = ATTRIBUTE_STEP.matcher(STRING_LITERAL.matcher(test).replaceAll("''"));
+		while (matcher.find()) {
+			names.add(matcher.group(1));
 		}
 	}
 
