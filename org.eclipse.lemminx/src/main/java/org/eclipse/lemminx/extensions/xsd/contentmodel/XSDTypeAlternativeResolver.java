@@ -17,6 +17,7 @@ import java.util.Collection;
 import java.util.Collections;
 import java.util.HashSet;
 import java.util.LinkedHashSet;
+import java.util.List;
 import java.util.Set;
 import java.util.Vector;
 import java.util.logging.Level;
@@ -31,8 +32,10 @@ import org.apache.xerces.util.XMLAttributesImpl;
 import org.apache.xerces.xni.NamespaceContext;
 import org.apache.xerces.xni.QName;
 import org.apache.xerces.xni.XMLAttributes;
+import org.apache.xerces.xs.XSAttributeDeclaration;
 import org.apache.xerces.xs.XSAttributeUse;
 import org.apache.xerces.xs.XSComplexTypeDefinition;
+import org.apache.xerces.xs.XSConstants;
 import org.apache.xerces.xs.XSElementDeclaration;
 import org.apache.xerces.xs.XSObjectList;
 import org.apache.xerces.xs.XSTypeDefinition;
@@ -64,6 +67,8 @@ class XSDTypeAlternativeResolver {
 
 	private static final Method GET_TEST_STR = findMethod("org.apache.xerces.xs.XSTypeAlternative", "getTestStr");
 
+	private static final Method GET_INHERITABLE = findMethod("org.apache.xerces.xs.XSAttributeUse", "getInheritable");
+
 	private static final Object EVALUATOR = createEvaluator();
 
 	private static final String ANY_NAME = "*";
@@ -83,12 +88,16 @@ class XSDTypeAlternativeResolver {
 	 * Returns the type that the type alternatives of the given declaration select
 	 * for the given element, like the validator does.
 	 *
-	 * @param declaration the declaration of the element.
-	 * @param element     the element.
+	 * @param declaration          the declaration of the element.
+	 * @param element              the element.
+	 * @param ancestorDeclarations the declarations of the ancestors of the
+	 *                             element, the parent being the last one: the
+	 *                             element inherits their inheritable attributes.
 	 * @return the selected type, or null if the declaration has no type
 	 *         alternatives.
 	 */
-	static XSTypeDefinition findType(XSElementDeclaration declaration, DOMElement element) {
+	static XSTypeDefinition findType(XSElementDeclaration declaration, DOMElement element,
+			List<XSElementDeclaration> ancestorDeclarations) {
 		if (EVALUATOR == null || !(declaration instanceof XSElementDecl)) {
 			return null;
 		}
@@ -101,7 +110,8 @@ class XSDTypeAlternativeResolver {
 			// their evaluation
 			synchronized (XSDTypeAlternativeResolver.class) {
 				alternative = GET_TYPE_ALTERNATIVE.invoke(EVALUATOR, declaration, createQName(element),
-						createAttributes(element), new Vector<>(), createNamespaceContext(element),
+						createAttributes(element, ancestorDeclarations), new Vector<>(),
+						createNamespaceContext(element),
 						element.getOwnerDocument().getDocumentURI());
 			}
 			return alternative != null ? (XSTypeDefinition) GET_TYPE_DEFINITION.invoke(alternative) : null;
@@ -172,7 +182,8 @@ class XSDTypeAlternativeResolver {
 				intern(element.getNamespaceURI()));
 	}
 
-	private static XMLAttributes createAttributes(DOMElement element) {
+	private static XMLAttributes createAttributes(DOMElement element, List<XSElementDeclaration> ancestorDeclarations)
+			throws ReflectiveOperationException {
 		XMLAttributesImpl attributes = new XMLAttributesImpl();
 		if (element.hasAttributes()) {
 			for (DOMAttr attr : element.getAttributeNodes()) {
@@ -190,7 +201,66 @@ class XSDTypeAlternativeResolver {
 						intern(namespace)), "CDATA", value != null ? value : "");
 			}
 		}
+		// The nearest ancestor wins
+		DOMElement ancestor = element.getParentElement();
+		for (int i = ancestorDeclarations.size() - 1; i >= 0 && ancestor != null; i--) {
+			addInheritableAttributes(ancestorDeclarations.get(i), ancestor, attributes);
+			ancestor = ancestor.getParentElement();
+		}
 		return attributes;
+	}
+
+	// Like the validator, which reads them from the declared type of the ancestor
+	private static void addInheritableAttributes(XSElementDeclaration declaration, DOMElement element,
+			XMLAttributesImpl attributes) throws ReflectiveOperationException {
+		XSTypeDefinition type = declaration.getTypeDefinition();
+		if (GET_INHERITABLE == null || type == null || type.getTypeCategory() != XSTypeDefinition.COMPLEX_TYPE) {
+			return;
+		}
+		XSObjectList attributeUses = ((XSComplexTypeDefinition) type).getAttributeUses();
+		for (int i = 0; i < attributeUses.getLength(); i++) {
+			XSAttributeUse attributeUse = (XSAttributeUse) attributeUses.item(i);
+			if (!Boolean.TRUE.equals(GET_INHERITABLE.invoke(attributeUse))) {
+				continue;
+			}
+			XSAttributeDeclaration attribute = attributeUse.getAttrDeclaration();
+			String name = intern(attribute.getName());
+			String namespace = intern(attribute.getNamespace());
+			if (attributes.getIndex(namespace, name) != -1) {
+				continue;
+			}
+			String value = getAttributeValue(element, name, namespace);
+			if (value == null) {
+				value = getDefaultValue(attributeUse);
+			}
+			if (value != null) {
+				attributes.addAttribute(new QName(null, name, name, namespace), "CDATA", value);
+			}
+		}
+	}
+
+	private static String getAttributeValue(DOMElement element, String localName, String namespace) {
+		if (!element.hasAttributes()) {
+			return null;
+		}
+		for (DOMAttr attr : element.getAttributeNodes()) {
+			if (attr.getName() == null || isNamespaceDeclaration(attr) || !localName.equals(attr.getLocalName())) {
+				continue;
+			}
+			String prefix = attr.getPrefix();
+			if (namespace == intern(prefix != null ? element.getNamespaceURI(prefix) : null)) {
+				return attr.getValue();
+			}
+		}
+		return null;
+	}
+
+	private static String getDefaultValue(XSAttributeUse attributeUse) {
+		if (attributeUse.getConstraintType() != XSConstants.VC_NONE) {
+			return attributeUse.getConstraintValue();
+		}
+		XSAttributeDeclaration attribute = attributeUse.getAttrDeclaration();
+		return attribute.getConstraintType() != XSConstants.VC_NONE ? attribute.getConstraintValue() : null;
 	}
 
 	private static NamespaceContext createNamespaceContext(DOMElement element) {
@@ -228,8 +298,8 @@ class XSDTypeAlternativeResolver {
 			return null;
 		}
 		try {
-			// The validator is used only for the inherited attributes, which are not
-			// supported here
+			// The validator is used only for the inherited attributes, which are passed
+			// with the other ones
 			return GET_TYPE_ALTERNATIVE.getDeclaringClass().getConstructor(XMLSchemaValidator.class)
 					.newInstance((Object) null);
 		} catch (ReflectiveOperationException e) {

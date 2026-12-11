@@ -121,6 +121,13 @@
 		}]
 	},
 	{
+		"name": "org.apache.xerces.xs.XSAttributeUse",
+		"methods": [{
+			"name": "getInheritable",
+			"parameterTypes": []
+		}]
+	},
+	{
 		"name": "org.apache.xerces.xs.XSTypeAlternative",
 		"methods": [{
 			"name": "getTestStr",
