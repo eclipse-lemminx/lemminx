@@ -147,6 +147,48 @@ public class XMLSchema11DiagnosticsTest extends AbstractCacheBasedTest {
 	}
 
 	@Test
+	public void assertionFacetOnAttributesWithTheSameNameAndValue() throws Exception {
+		// The unqualified attribute has the same local name and the same value, but it
+		// is valid
+		String xml = "<t:code xmlns:t=\"urn:test\" xmlns:xsi=\"http://www.w3.org/2001/XMLSchema-instance\"\r\n" + //
+				"	xsi:schemaLocation=\"urn:test src/test/resources/xsd/xsd11/assertion-qualified.xsd\"\r\n" + //
+				"	t:value=\"abcd\" value=\"abcd\" />";
+		testDiagnosticsFor(xml, settings(SchemaVersion.auto, false),
+				d(2, 9, 2, 15, XMLSchemaErrorCode.cvc_assertions_valid));
+	}
+
+	@Test
+	public void assertionOnUnionAttributesWithTheSameNameAndValue() throws Exception {
+		// The unqualified attribute has the same local name and the same value, but it
+		// is valid
+		String xml = "<t:code xmlns:t=\"urn:test\" xmlns:xsi=\"http://www.w3.org/2001/XMLSchema-instance\"\r\n" + //
+				"	xsi:schemaLocation=\"urn:test src/test/resources/xsd/xsd11/assertion-qualified.xsd\"\r\n" + //
+				"	t:size=\"20\" size=\"20\" />";
+		testDiagnosticsFor(xml, settings(SchemaVersion.auto, false),
+				d(2, 8, 2, 12, XMLSchemaErrorCode.cvc_assertions_valid_union_attr), //
+				d(2, 8, 2, 12, XMLSchemaErrorCode.cvc_datatype_valid_1_2_3), //
+				d(2, 8, 2, 12, XMLSchemaErrorCode.cvc_attribute_3));
+	}
+
+	@Test
+	public void assertionWithMessageOnAttribute() throws Exception {
+		// The value of the first attribute is the same, but it is valid
+		String xml = "<code xmlns:xsi=\"http://www.w3.org/2001/XMLSchema-instance\"\r\n" + //
+				"	xsi:noNamespaceSchemaLocation=\"src/test/resources/xsd/xsd11/assertion-message.xsd\"\r\n" + //
+				"	other=\"abcd\" value=\"abcd\" />";
+		testDiagnosticsFor(xml, settings(SchemaVersion.auto, false),
+				d(2, 20, 2, 26, XMLSchemaErrorCode.cvc_assertion_failure_mesg));
+	}
+
+	@Test
+	public void assertionWithMessageOnElement() throws Exception {
+		String xml = "<label xmlns:xsi=\"http://www.w3.org/2001/XMLSchema-instance\"\r\n" + //
+				"	xsi:noNamespaceSchemaLocation=\"src/test/resources/xsd/xsd11/assertion-message.xsd\">abcd</label>";
+		testDiagnosticsFor(xml, settings(SchemaVersion.auto, false),
+				d(0, 1, 0, 6, XMLSchemaErrorCode.cvc_assertion_failure_mesg));
+	}
+
+	@Test
 	public void facetOnAttributeWithTheValueOfOtherAttributes() throws Exception {
 		// The parser tells the attribute: the other ones have the same value, but they
 		// are valid

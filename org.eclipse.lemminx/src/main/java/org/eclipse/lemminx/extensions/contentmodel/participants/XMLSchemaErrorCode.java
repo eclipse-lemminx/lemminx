@@ -259,9 +259,17 @@ public enum XMLSchemaErrorCode implements IXMLErrorCode {
 			case src_element_3:
 			case UndeclaredPrefix:
 			case cos_element_consistent_4_a:
-			case cvc_assertion:
-			case cvc_assertion_failure_mesg:
 				return XMLPositionUtility.selectStartTagName(offset, document);
+
+			case cvc_assertion:
+			case cvc_assertion_failure_mesg: {
+				// The assertion of the type of an attribute is about its value
+				Range range = selectAttributeValueToldByParser(arguments, offset, document);
+				if (range != null) {
+					return range;
+				}
+				return XMLPositionUtility.selectStartTagName(offset, document);
+			}
 
 			// ---------- Select first non-whitespace text ----------
 
@@ -355,33 +363,17 @@ public enum XMLSchemaErrorCode implements IXMLErrorCode {
 			}
 
 			case cvc_assertions_valid_union_attr: {
-				// Other attributes may have the same value
-				String attrValue = getString(arguments[0]);
-				Range range = selectAttributeValueByLocalName(getString(arguments[1]), attrValue, offset, document);
-				if (range != null) {
-					return range;
+				Range told = selectValueToldByParser(arguments, offset, document);
+				if (told != null) {
+					return told;
 				}
-				return XMLPositionUtility.selectAttributeValueFromGivenValue(attrValue, offset, document);
+				return XMLPositionUtility.selectAttributeValueFromGivenValue(getString(arguments[0]), offset,
+						document);
 			}
 
 			// ---------- Value validation (attribute value or text) ----------
 
-			case cvc_assertions_valid: {
-				// The parser may tell the attribute (null for an element): other attributes
-				// may have the same value
-				if (arguments.length > 3) {
-					if (arguments[3] == null) {
-						return selectElementValue(offset, document);
-					}
-					Range range = selectAttributeValueByLocalName(getString(arguments[3]), getString(arguments[0]),
-							offset, document);
-					if (range != null) {
-						return range;
-					}
-				}
-			}
-			// fall through
-
+			case cvc_assertions_valid:
 			case cvc_type_3_1_3:
 			case cvc_datatype_valid_1_2_1:
 			case cvc_datatype_valid_1_2_2:
@@ -562,24 +554,6 @@ public enum XMLSchemaErrorCode implements IXMLErrorCode {
 		}
 	}
 
-	// The parser tells the local name of the attribute: when other attributes have
-	// it too, the one with the reported value is preferred
-	private static Range selectAttributeValueByLocalName(String localName, String value, int offset,
-			DOMDocument document) {
-		DOMNode element = document.findNodeAt(offset);
-		if (element == null || !element.hasAttributes()) {
-			return null;
-		}
-		DOMAttr found = null;
-		for (DOMAttr attr : element.getAttributeNodes()) {
-			if (!attr.isXmlns() && attr.getLocalName().equals(localName)
-					&& (found == null || attr.getValue() != null && attr.getValue().equals(value))) {
-				found = attr;
-			}
-		}
-		return XMLPositionUtility.selectAttributeValue(found);
-	}
-
 	// The parser may tell whose value is invalid, so that it hasn't to be searched:
 	// it adds to the arguments the name of the element, and the name of the
 	// attribute (null for the content of the element).
@@ -589,14 +563,18 @@ public enum XMLSchemaErrorCode implements IXMLErrorCode {
 		if (count < 2 || !(arguments[count - 2] instanceof QName)) {
 			return null;
 		}
-		Object attribute = arguments[count - 1];
-		if (attribute instanceof QName) {
-			Range range = XMLPositionUtility.selectAttributeValueAt(((QName) attribute).rawname, offset, document);
-			if (range != null) {
-				return range;
-			}
+		Range range = selectAttributeValueToldByParser(arguments, offset, document);
+		return range != null ? range : selectElementValue(offset, document);
+	}
+
+	// Returns null when the parser doesn't tell that the value is the one of an
+	// attribute.
+	private static Range selectAttributeValueToldByParser(Object[] arguments, int offset, DOMDocument document) {
+		int count = arguments.length;
+		if (count < 2 || !(arguments[count - 2] instanceof QName) || !(arguments[count - 1] instanceof QName)) {
+			return null;
 		}
-		return selectElementValue(offset, document);
+		return XMLPositionUtility.selectAttributeValueAt(((QName) arguments[count - 1]).rawname, offset, document);
 	}
 
 	// Xerces reports the errors of the attributes at the end of the start tag, and
