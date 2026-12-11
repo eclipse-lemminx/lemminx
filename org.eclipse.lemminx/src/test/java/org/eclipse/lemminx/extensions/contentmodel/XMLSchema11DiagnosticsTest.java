@@ -422,7 +422,8 @@ public class XMLSchema11DiagnosticsTest extends AbstractCacheBasedTest {
 
 	@Test
 	public void completionResolveOfQualifiedAttributes() throws Exception {
-		// s:id is declared by the current type, s:kind is what selects another type
+		// s:id and s:name are declared by the current type, s:kind and name are what
+		// selects another type
 		String xml = "<s:shapes xmlns:s=\"urn:shapes\" xmlns:xsi=\"http://www.w3.org/2001/XMLSchema-instance\"\r\n" + //
 				"	xsi:schemaLocation=\"urn:shapes xsd/xsd11/alternative-qualified.xsd\">\r\n" + //
 				"	<s:shape | />\r\n" + //
@@ -434,6 +435,14 @@ public class XMLSchema11DiagnosticsTest extends AbstractCacheBasedTest {
 						MarkupKind.PLAINTEXT), //
 				c("s:kind", te(2, 10, 2, 10, "s:kind=\"\""), "s:kind", //
 						"The kind of the shape" + System.lineSeparator() + System.lineSeparator()
+								+ "Source: alternative-qualified.xsd",
+						MarkupKind.PLAINTEXT), //
+				c("s:name", te(2, 10, 2, 10, "s:name=\"\""), "s:name", //
+						"The qualified name of the shape" + System.lineSeparator() + System.lineSeparator()
+								+ "Source: alternative-qualified.xsd",
+						MarkupKind.PLAINTEXT), //
+				c("name", te(2, 10, 2, 10, "name=\"\""), "name", //
+						"The name of the shape" + System.lineSeparator() + System.lineSeparator()
 								+ "Source: alternative-qualified.xsd",
 						MarkupKind.PLAINTEXT));
 	}

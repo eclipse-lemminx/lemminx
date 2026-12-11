@@ -62,13 +62,12 @@ public class AttributeNameCompletionResolver extends AbstractAttributeCompletion
 
 	private static MarkupContent getDocumentationForAttributeValue(CMElementDeclaration cmElement, DOMElement element,
 			String attributeName, ICompletionItemResolverRequest request) {
-		CMAttributeDeclaration cmAttribute = cmElement.findCMAttribute(attributeName, null);
+		// The same attributes that completion proposes, with the same names
+		CMAttributeDeclaration cmAttribute = cmElement.getPossibleAttributes(element).stream()
+				.filter(attribute -> attributeName.equals(getProposedName(attribute, element))).findFirst()
+				.orElse(null);
 		if (cmAttribute == null) {
-			// Completion proposes qualified names, and more attributes than the declared
-			// ones
-			cmAttribute = cmElement.getPossibleAttributes(element).stream()
-					.filter(attribute -> attributeName.equals(getProposedName(attribute, element))).findFirst()
-					.orElse(null);
+			cmAttribute = cmElement.findCMAttribute(attributeName, null);
 		}
 		if (cmAttribute != null) {
 			return XMLElementGenerator.createMarkupContent(cmAttribute, cmElement,
