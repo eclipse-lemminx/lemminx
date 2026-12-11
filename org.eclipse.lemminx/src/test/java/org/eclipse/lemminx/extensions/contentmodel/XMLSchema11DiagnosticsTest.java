@@ -224,6 +224,26 @@ public class XMLSchema11DiagnosticsTest extends AbstractCacheBasedTest {
 	}
 
 	@Test
+	public void facetOnAttributeInExternalEntity() throws Exception {
+		// The error of the entity is at an offset which, in the document, is in the
+		// XML declaration
+		String xml = "<?xml version=\"1.0\" encoding=\"UTF-8\"?>\r\n" + //
+				"<!DOCTYPE items [\r\n" + //
+				"	<!ENTITY item SYSTEM \"src/test/resources/xsd/simpleContentWithAttributes.ent\">\r\n" + //
+				"]>\r\n" + //
+				"<items xmlns:xsi=\"http://www.w3.org/2001/XMLSchema-instance\"\r\n" + //
+				"	xsi:noNamespaceSchemaLocation=\"src/test/resources/xsd/simpleContentWithAttributes.xsd\">\r\n" + //
+				"	&item;\r\n" + //
+				"	<item kind=\"B456\">a</item>\r\n" + //
+				"</items>";
+		ContentModelSettings settings = settings(SchemaVersion.auto, false);
+		settings.getValidation().setResolveExternalEntities(true);
+		testDiagnosticsFor(xml, settings, //
+				d(7, 12, 7, 18, XMLSchemaErrorCode.cvc_pattern_valid), //
+				d(7, 12, 7, 18, XMLSchemaErrorCode.cvc_attribute_3));
+	}
+
+	@Test
 	public void assertionOnUnionAttribute() throws Exception {
 		// The value of the second attribute is the same, but it is valid
 		String xml = "<pair xmlns:xsi=\"http://www.w3.org/2001/XMLSchema-instance\"\r\n" + //
