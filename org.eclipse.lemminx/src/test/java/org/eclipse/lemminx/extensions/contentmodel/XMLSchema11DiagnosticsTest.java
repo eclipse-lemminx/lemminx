@@ -314,6 +314,17 @@ public class XMLSchema11DiagnosticsTest extends AbstractCacheBasedTest {
 	}
 
 	@Test
+	public void completionOfAttributesThatSelectTypeAlternatives() throws Exception {
+		// Without kind the type has only id, and kind is what selects another type
+		CompletionList list = testShapeCompletionFor("<shape |/>", false, new CompletionItem("id"),
+				new CompletionItem("kind"));
+		assertNoCompletion(list, "filled");
+		// The attributes that are valid only with another type are not proposed
+		list = testShapeCompletionFor("<shape kind=\"square\" |/>", false);
+		assertNoCompletion(list, "id", "kind", "filled");
+	}
+
+	@Test
 	public void completionWithTypeAlternativeWithFullXPath() throws Exception {
 		CompletionList list = testShapeCompletionFor("<shape kind=\"circle\">|</shape>", true,
 				new CompletionItem("center"));

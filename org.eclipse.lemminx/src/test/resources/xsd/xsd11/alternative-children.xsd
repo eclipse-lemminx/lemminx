@@ -5,6 +5,7 @@
 		<xs:complexType>
 			<xs:sequence>
 				<xs:element name="shape" maxOccurs="unbounded">
+					<xs:alternative test="not(@kind)" type="unknownType" />
 					<xs:alternative test="@kind = 'circle'" type="circleType" />
 					<xs:alternative test="@kind = 'square'" type="squareType" />
 					<xs:alternative type="otherType" />
@@ -31,6 +32,9 @@
 			<xs:element name="description" type="xs:string" />
 		</xs:sequence>
 		<xs:attribute name="kind" type="xs:string" />
+	</xs:complexType>
+	<xs:complexType name="unknownType">
+		<xs:attribute name="id" type="xs:string" />
 	</xs:complexType>
 	<xs:complexType name="pointType">
 		<xs:sequence>
