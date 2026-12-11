@@ -169,8 +169,7 @@ public class XMLSchema11DiagnosticsTest extends AbstractCacheBasedTest {
 		testDiagnosticsFor(xml, settings(SchemaVersion.auto, false),
 				d(2, 17, 2, 21, XMLSchemaErrorCode.cvc_assertions_valid_union_attr), //
 				d(2, 17, 2, 21, XMLSchemaErrorCode.cvc_datatype_valid_1_2_3), //
-				// cvc-attribute.3 is selected by name, without the prefix
-				d(2, 6, 2, 9, XMLSchemaErrorCode.cvc_attribute_3));
+				d(2, 17, 2, 21, XMLSchemaErrorCode.cvc_attribute_3));
 	}
 
 	@Test
