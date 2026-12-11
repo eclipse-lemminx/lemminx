@@ -468,6 +468,61 @@ public class XMLSchema11DiagnosticsTest extends AbstractCacheBasedTest {
 		return settings;
 	}
 
+	@Test
+	public void completionWithInheritedAttribute() throws Exception {
+		CompletionList list = testDrawingCompletionFor("<drawing", "<group kind=\"circle\"><shape>|</shape></group>",
+				new CompletionItem("center"));
+		assertNoCompletion(list, "side", "description");
+		list = testDrawingCompletionFor("<drawing kind=\"circle\"", "<group><shape>|</shape></group>",
+				new CompletionItem("center"));
+		assertNoCompletion(list, "side", "description");
+	}
+
+	@Test
+	public void completionWithOverriddenInheritedAttribute() throws Exception {
+		// The nearest ancestor wins
+		CompletionList list = testDrawingCompletionFor("<drawing kind=\"circle\"",
+				"<group kind=\"triangle\"><shape>|</shape></group>", new CompletionItem("description"));
+		assertNoCompletion(list, "center", "side");
+		// The attribute of the element wins
+		list = testDrawingCompletionFor("<drawing", "<group kind=\"circle\"><shape kind=\"triangle\">|</shape></group>",
+				new CompletionItem("description"));
+		assertNoCompletion(list, "center", "side");
+	}
+
+	@Test
+	public void completionWithInheritedDefaultAttribute() throws Exception {
+		CompletionList list = testDrawingCompletionFor("<drawing", "<group><shape>|</shape></group>",
+				new CompletionItem("side"));
+		assertNoCompletion(list, "center", "description");
+	}
+
+	@Test
+	public void validationWithInheritedAttribute() throws Exception {
+		// The validator selects the same types
+		String xml = DRAWING_START + ">\r\n" + //
+				"	<group kind=\"circle\"><shape><center>a</center></shape></group>\r\n" + //
+				"	<group kind=\"triangle\"><shape><description>a</description></shape></group>\r\n" + //
+				"	<group kind=\"circle\"><shape kind=\"triangle\"><description>a</description></shape></group>\r\n" + //
+				"	<group><shape><side>1</side></shape></group>\r\n" + //
+				"</drawing>";
+		testDiagnosticsFor(xml, settings(SchemaVersion.auto, false));
+	}
+
+	private static final String DRAWING_START = "<drawing xmlns:xsi=\"http://www.w3.org/2001/XMLSchema-instance\"\r\n"
+			+ "	xsi:noNamespaceSchemaLocation=\"src/test/resources/xsd/xsd11/alternative-inherited.xsd\"";
+
+	private static CompletionList testDrawingCompletionFor(String drawingStart, String group,
+			CompletionItem... expected) throws Exception {
+		String xml = drawingStart + " xmlns:xsi=\"http://www.w3.org/2001/XMLSchema-instance\"\r\n" + //
+				"	xsi:noNamespaceSchemaLocation=\"xsd/xsd11/alternative-inherited.xsd\">\r\n" + //
+				"	" + group + "\r\n" + //
+				"</drawing>";
+		return XMLAssert.testCompletionFor(new XMLLanguageService(), xml, null,
+				ls -> ls.doSave(new SettingsSaveContext(settings(SchemaVersion.auto, false))),
+				"src/test/resources/drawing.xml", null, true, expected);
+	}
+
 	private static CompletionList testShapeCompletionFor(String shape, boolean fullXPathForTypeAlternatives,
 			CompletionItem... expected) throws Exception {
 		String xml = "<shapes xmlns:xsi=\"http://www.w3.org/2001/XMLSchema-instance\"\r\n" + //

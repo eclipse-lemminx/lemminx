@@ -222,6 +222,7 @@ public class CMXSDDocument implements CMDocument, XSElementDeclHelper {
 					: null;
 		}
 		CMXSDElementDeclaration declaration = null;
+		List<XSElementDeclaration> ancestorDeclarations = new ArrayList<>();
 		for (int i = 0; i < paths.size(); i++) {
 			DOMElement elt = paths.get(i);
 			if (i == 0) {
@@ -242,11 +243,13 @@ public class CMXSDDocument implements CMDocument, XSElementDeclHelper {
 			XSTypeDefinition exactType = findXsiType(elt);
 			if (exactType == null) {
 				// Like in the validator, xsi:type wins over the type alternatives
-				exactType = XSDTypeAlternativeResolver.findType(declaration.getElementDeclaration(), elt);
+				exactType = XSDTypeAlternativeResolver.findType(declaration.getElementDeclaration(), elt,
+						ancestorDeclarations);
 				if (exactType == declaration.getElementDeclaration().getTypeDefinition()) {
 					exactType = null;
 				}
 			}
+			ancestorDeclarations.add(declaration.getElementDeclaration());
 			if (exactType != null) {
 				CMXSDElementDeclaration baseDeclaration = declaration;
 				Map<XSTypeDefinition, CMXSDElementDeclaration> refinedElementMappingsForDeclaration =
