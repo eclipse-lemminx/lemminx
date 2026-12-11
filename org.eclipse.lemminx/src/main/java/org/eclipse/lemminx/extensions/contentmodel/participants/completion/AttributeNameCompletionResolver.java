@@ -22,6 +22,7 @@ import org.eclipse.lemminx.extensions.contentmodel.generator.XMLElementGenerator
 import org.eclipse.lemminx.services.extensions.completion.AbstractAttributeCompletionResolver;
 import org.eclipse.lemminx.services.extensions.completion.ICompletionItemResolverRequest;
 import org.eclipse.lemminx.uriresolver.CacheResourceDownloadingException;
+import org.eclipse.lemminx.utils.StringUtils;
 import org.eclipse.lsp4j.CompletionItem;
 import org.eclipse.lsp4j.MarkupContent;
 import org.eclipse.lsp4j.jsonrpc.CancelChecker;
@@ -63,15 +64,27 @@ public class AttributeNameCompletionResolver extends AbstractAttributeCompletion
 			String attributeName, ICompletionItemResolverRequest request) {
 		CMAttributeDeclaration cmAttribute = cmElement.findCMAttribute(attributeName, null);
 		if (cmAttribute == null) {
-			// Completion proposes more attributes than the declared ones
+			// Completion proposes qualified names, and more attributes than the declared
+			// ones
 			cmAttribute = cmElement.getPossibleAttributes(element).stream()
-					.filter(attribute -> attributeName.equals(attribute.getLocalName())).findFirst().orElse(null);
+					.filter(attribute -> attributeName.equals(getProposedName(attribute, element))).findFirst()
+					.orElse(null);
 		}
 		if (cmAttribute != null) {
 			return XMLElementGenerator.createMarkupContent(cmAttribute, cmElement,
 					request);
 		}
 		return null;
+	}
+
+	// The name that completion proposes for the attribute
+	private static String getProposedName(CMAttributeDeclaration attribute, DOMElement element) {
+		String namespace = attribute.getNamespace();
+		if (StringUtils.isEmpty(namespace)) {
+			return attribute.getLocalName();
+		}
+		String prefix = element.getPrefix(namespace);
+		return attribute.getName(prefix != null ? prefix : attribute.getPrefix());
 	}
 
 }
