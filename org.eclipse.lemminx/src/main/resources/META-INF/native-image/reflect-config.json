@@ -87,6 +87,23 @@
 		}]
 	},
 	{
+		"name": "org.apache.xerces.impl.xs.XSDTypeAlternativeValidator",
+		"methods": [{
+			"name": "<init>",
+			"parameterTypes": ["org.apache.xerces.impl.xs.XMLSchemaValidator"]
+		}, {
+			"name": "getTypeAlternative",
+			"parameterTypes": ["org.apache.xerces.impl.xs.XSElementDecl", "org.apache.xerces.xni.QName", "org.apache.xerces.xni.XMLAttributes", "java.util.Vector", "org.apache.xerces.xni.NamespaceContext", "java.lang.String"]
+		}]
+	},
+	{
+		"name": "org.apache.xerces.impl.xs.XSElementDecl",
+		"methods": [{
+			"name": "getTypeAlternatives",
+			"parameterTypes": []
+		}]
+	},
+	{
 		"name": "org.apache.xerces.impl.xs.models.CMBuilder",
 		"methods": [{
 			"name": "setSchemaVersion",
@@ -101,6 +118,13 @@
 		}, {
 			"name": "oneTransition",
 			"parameterTypes": ["org.apache.xerces.xni.QName", "int[]", "org.apache.xerces.impl.xs.SubstitutionGroupHandler", "org.apache.xerces.impl.xs.XSElementDeclHelper"]
+		}]
+	},
+	{
+		"name": "org.apache.xerces.xs.XSTypeAlternative",
+		"methods": [{
+			"name": "getTypeDefinition",
+			"parameterTypes": []
 		}]
 	},
 	{
