@@ -12,11 +12,16 @@
 			<xs:documentation>The kind of the shape</xs:documentation>
 		</xs:annotation>
 	</xs:attribute>
+	<xs:attribute name="name" type="xs:string">
+		<xs:annotation>
+			<xs:documentation>The qualified name of the shape</xs:documentation>
+		</xs:annotation>
+	</xs:attribute>
 	<xs:element name="shapes">
 		<xs:complexType>
 			<xs:sequence>
 				<xs:element name="shape" maxOccurs="unbounded">
-					<xs:alternative test="not(@s:kind)" type="s:unknownType" />
+					<xs:alternative test="not(@s:kind) and not(@name)" type="s:unknownType" />
 					<xs:alternative type="s:knownType" />
 				</xs:element>
 			</xs:sequence>
@@ -24,8 +29,14 @@
 	</xs:element>
 	<xs:complexType name="unknownType">
 		<xs:attribute ref="s:id" />
+		<xs:attribute ref="s:name" />
 	</xs:complexType>
 	<xs:complexType name="knownType">
 		<xs:attribute ref="s:kind" />
+		<xs:attribute name="name" type="xs:string">
+			<xs:annotation>
+				<xs:documentation>The name of the shape</xs:documentation>
+			</xs:annotation>
+		</xs:attribute>
 	</xs:complexType>
 </xs:schema>
