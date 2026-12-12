@@ -3134,6 +3134,85 @@ public class XMLFormatterLegacyTest extends AbstractCacheBasedTest {
 		assertFormat(content, expected, settings);
 	}
 
+	@Test
+	public void preservedClosingBracketIndentSizeWithSelfClosingTag() throws BadLocationException {
+		SharedSettings settings = createPreservedLineBreakSettings();
+		settings.getFormattingSettings().setClosingBracketIndentSize(1);
+
+		String content = "<a x='1'\n/>";
+		String expected = "<a x='1'\n  />";
+
+		assertFormat(content, expected, settings);
+	}
+
+	@Test
+	public void preservedClosingBracketIndentSizeWithRegularTag() throws BadLocationException {
+		SharedSettings settings = createPreservedLineBreakSettings();
+		settings.getFormattingSettings().setClosingBracketIndentSize(1);
+
+		String content = "<a x='1'\n></a>";
+		String expected = "<a x='1'\n  ></a>";
+
+		assertFormat(content, expected, settings);
+	}
+
+	@Test
+	public void preservedClosingBracketIndentSizeWithNestedElement() throws BadLocationException {
+		SharedSettings settings = createPreservedLineBreakSettings();
+		settings.getFormattingSettings().setClosingBracketIndentSize(1);
+
+		String content = "<root>\n" +
+				"  <a x='1'\n" +
+				"  />\n" +
+				"</root>";
+
+		String expected = "<root>\n" +
+				"  <a x='1'\n" +
+				"    />\n" +
+				"</root>";
+
+		assertFormat(content, expected, settings);
+	}
+
+	@Test
+	public void preservedClosingBracketIndentSizeZero() throws BadLocationException {
+		SharedSettings settings = createPreservedLineBreakSettings();
+		settings.getFormattingSettings().setClosingBracketIndentSize(0);
+
+		String content = "<root>\n" +
+				"  <a x='1'\n" +
+				"  />\n" +
+				"</root>";
+
+		String expected = "<root>\n" +
+				"  <a x='1'\n" +
+				"  />\n" +
+				"</root>";
+
+		assertFormat(content, expected, settings);
+	}
+
+	@Test
+	public void preservedClosingBracketIndentSizeUnsetKeepsLegacyBehavior() throws BadLocationException {
+		SharedSettings settings = createPreservedLineBreakSettings();
+
+		String content = "<a x='1'\n/>";
+
+		assertFormat(content, content, settings);
+	}
+
+	private static SharedSettings createPreservedLineBreakSettings() {
+		SharedSettings settings = new SharedSettings();
+		settings.getFormattingSettings().setSplitAttributes(SplitAttributes.preserve);
+		settings.getFormattingSettings().setPreserveAttributeLineBreaks(true);
+		settings.getFormattingSettings().setClosingBracketNewLine(true);
+		settings.getFormattingSettings().setMaxLineWidth(20);
+		settings.getFormattingSettings().setTabSize(2);
+		settings.getFormattingSettings().setInsertSpaces(true);
+
+		return settings;
+	}
+
 	private static void assertFormat(String unformatted, String actual) throws BadLocationException {
 		SharedSettings settings = new SharedSettings();
 		assertFormat(unformatted, actual, settings);

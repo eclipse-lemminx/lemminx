@@ -515,7 +515,7 @@ public class XMLFormatterDocumentOld {
 		if (this.sharedSettings.getFormattingSettings().isPreserveAttributeLineBreaks() && element.hasAttributes()
 				&& !isSameLine(getLastAttribute(element).getEnd(), element.getStartTagCloseOffset())) {
 			xmlBuilder.linefeed();
-			this.xmlBuilder.indent(this.indentLevel);
+			this.xmlBuilder.indent(getClosingBracketIndentLevel());
 		}
 		xmlBuilder.closeStartElement();
 	}
@@ -539,7 +539,7 @@ public class XMLFormatterDocumentOld {
 			}
 			if (!isSameLine(getLastAttribute(element).getEnd(), elementEndOffset)) {
 				this.xmlBuilder.linefeed();
-				this.xmlBuilder.indent(this.indentLevel);
+				this.xmlBuilder.indent(getClosingBracketIndentLevel());
 			}
 		}
 
@@ -578,6 +578,23 @@ public class XMLFormatterDocumentOld {
 		} else {
 			xmlBuilder.addAttribute(attr, this.indentLevel);
 		}
+	}
+
+	/**
+	 * Returns the indentation level for a closing bracket on a preserved line break.
+	 *
+	 * An explicitly configured closingBracketIndentSize is added to the current
+	 * indentation level. Otherwise, the legacy indentation is preserved.
+	 *
+	 * @return the closing bracket indentation level
+	 */
+	private int getClosingBracketIndentLevel() {
+		if (this.sharedSettings.getFormattingSettings().isClosingBracketIndentSizeSet()) {
+			return this.indentLevel
+					+ this.sharedSettings.getFormattingSettings().getClosingBracketIndentSize();
+		}
+
+		return this.indentLevel;
 	}
 
 	/**
