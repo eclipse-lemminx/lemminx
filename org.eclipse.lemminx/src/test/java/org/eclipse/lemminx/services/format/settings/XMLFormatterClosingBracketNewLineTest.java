@@ -289,6 +289,26 @@ public class XMLFormatterClosingBracketNewLineTest {
 		assertFormat(expected, expected, settings);
 	}
 
+	// Use case: preserving a line break before the closing bracket must not
+	// consume the available line width for the following text.
+	@Test
+	public void testPreservedClosingBracketNewLineDoesNotConsumePreviousLineWidth()
+			throws BadLocationException {
+		SharedSettings settings = new SharedSettings();
+		settings.getFormattingSettings().setSplitAttributes(SplitAttributes.preserve);
+		settings.getFormattingSettings().setPreserveAttributeLineBreaks(true);
+		settings.getFormattingSettings().setMaxLineWidth(20);
+		settings.getFormattingSettings().setTabSize(2);
+		settings.getFormattingSettings().setClosingBracketIndentSize(0);
+
+		String content = "<root>" + lineSeparator() + //
+				"  <a x='1'" + lineSeparator() + //
+				"  >one abcdef</a>" + lineSeparator() + //
+				"</root>";
+
+		assertFormat(content, content, settings);
+	}
+
 	private static void assertFormat(String unformatted, String expected, SharedSettings sharedSettings,
 			TextEdit... expectedEdits) throws BadLocationException {
 		assertFormat(unformatted, expected, sharedSettings, "test://test.html", expectedEdits);
