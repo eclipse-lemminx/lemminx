@@ -543,7 +543,8 @@ public class DOMElementFormatter {
 							true,
 							edits);
 
-				return indentLevel * getTabSize();
+				resetLineWidth(parentConstraints, indentLevel);
+				return element.isSelfClosed() ? 2 : 1;
 			}
 
 			if (indentLevel == 0) {
@@ -579,7 +580,8 @@ public class DOMElementFormatter {
 							true,
 							edits);
 
-				return indentLevel * getTabSize();
+				resetLineWidth(parentConstraints, indentLevel);
+				return element.isSelfClosed() ? 2 : 1;
 			}
 
 			if (getSplitAttributes().isAlignWithFirstAttr()) {
