@@ -525,6 +525,28 @@ public class DOMElementFormatter {
 				&& hasLineBreak(getLastAttribute(element).getEnd(), startTagClose)) {
 			spaceBeforeEmptyCloseTag = false;
 			int indentLevel = parentConstraints.getIndentLevel();
+
+			// An explicitly configured closing bracket indentation overrides
+			// the legacy indentation derived from the attribute layout.
+			if (formatterDocument.getSharedSettings()
+						.getFormattingSettings()
+						.isClosingBracketIndentSizeSet()) {
+
+				indentLevel += formatterDocument.getSharedSettings()
+							.getFormattingSettings()
+							.getClosingBracketIndentSize();
+
+				replaceLeftSpacesWithIndentation(
+							indentLevel,
+							startTagOpen,
+							startTagClose,
+							true,
+							edits);
+
+				resetLineWidth(parentConstraints, indentLevel);
+				return element.isSelfClosed() ? 2 : 1;
+			}
+
 			if (indentLevel == 0) {
 				// <foo\n
 				// attr1="" >
@@ -541,15 +563,50 @@ public class DOMElementFormatter {
 			}
 		} else if (shouldFormatClosingBracketNewLine(element)) {
 			int indentLevel = parentConstraints.getIndentLevel();
-			if (getSplitAttributes().isAlignWithFirstAttr()) {
-				int indentOffset = indentLevel * getTabSize() + element.getTagName().length() + 2;
-				replaceLeftSpacesWithIndentationWithOffsetSpaces(indentOffset, startTagOpen, startTagClose, edits);
-				return indentOffset;
-			} else {
-				replaceLeftSpacesWithIndentation(indentLevel + getSplitAttributesIndentSize(), startTagOpen,
-						startTagClose, true, edits);
-				return (indentLevel + getSplitAttributesIndentSize()) * getTabSize();
+
+			// An explicitly configured closing bracket indentation overrides
+			// the legacy indentation derived from the attribute layout.
+			if (formatterDocument.getSharedSettings()
+						.getFormattingSettings()
+						.isClosingBracketIndentSizeSet()) {
+				indentLevel += formatterDocument.getSharedSettings()
+							.getFormattingSettings()
+							.getClosingBracketIndentSize();
+
+				replaceLeftSpacesWithIndentation(
+							indentLevel,
+							startTagOpen,
+							startTagClose,
+							true,
+							edits);
+
+				resetLineWidth(parentConstraints, indentLevel);
+				return element.isSelfClosed() ? 2 : 1;
 			}
+
+			if (getSplitAttributes().isAlignWithFirstAttr()) {
+				int indentOffset = indentLevel * getTabSize()
+							+ element.getTagName().length() + 2;
+
+				replaceLeftSpacesWithIndentationWithOffsetSpaces(
+							indentOffset,
+							startTagOpen,
+							startTagClose,
+							edits);
+
+				return indentOffset;
+			}
+
+			indentLevel += getSplitAttributesIndentSize();
+
+			replaceLeftSpacesWithIndentation(
+						indentLevel,
+						startTagOpen,
+						startTagClose,
+						true,
+						edits);
+
+			return indentLevel * getTabSize();
 		}
 		if (element.isSelfClosed()) {
 			if (spaceBeforeEmptyCloseTag) {

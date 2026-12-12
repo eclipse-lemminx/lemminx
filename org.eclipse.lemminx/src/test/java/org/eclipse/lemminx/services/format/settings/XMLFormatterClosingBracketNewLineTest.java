@@ -215,6 +215,100 @@ public class XMLFormatterClosingBracketNewLineTest {
 		assertFormat(expected, expected, settings);
 	}
 
+	// Use case: closingBracketIndentSize is independent from splitAttributesIndentSize.
+	@Test
+	public void testClosingBracketIndentIndependentFromAttributeIndent() throws BadLocationException {
+		SharedSettings settings = new SharedSettings();
+		settings.getFormattingSettings().setSplitAttributes(SplitAttributes.splitNewLine);
+		settings.getFormattingSettings().setSplitAttributesIndentSize(2);
+		settings.getFormattingSettings().setClosingBracketIndentSize(0);
+		settings.getFormattingSettings().setClosingBracketNewLine(true);
+
+		String content = "<a b='b' c='c'/>";
+		String expected = "<a" + lineSeparator() + //
+				"    b='b'" + lineSeparator() + //
+				"    c='c'" + lineSeparator() + //
+				"/>";
+
+		assertFormat(content, expected, settings, //
+				te(0, 2, 0, 3, lineSeparator() + "    "), //
+				te(0, 8, 0, 9, lineSeparator() + "    "), //
+				te(0, 14, 0, 14, lineSeparator()));
+
+		assertFormat(expected, expected, settings);
+	}
+
+	// Use case: closingBracketIndentSize adds indentation independently
+	// from splitAttributesIndentSize.
+	@Test
+	public void testClosingBracketIndentSize() throws BadLocationException {
+		SharedSettings settings = new SharedSettings();
+		settings.getFormattingSettings().setSplitAttributes(SplitAttributes.splitNewLine);
+		settings.getFormattingSettings().setSplitAttributesIndentSize(2);
+		settings.getFormattingSettings().setClosingBracketIndentSize(1);
+		settings.getFormattingSettings().setClosingBracketNewLine(true);
+
+		String content = "<a b='b' c='c'/>";
+		String expected = "<a" + lineSeparator() + //
+				"    b='b'" + lineSeparator() + //
+				"    c='c'" + lineSeparator() + //
+				"  />";
+
+		assertFormat(content, expected, settings, //
+				te(0, 2, 0, 3, lineSeparator() + "    "), //
+				te(0, 8, 0, 9, lineSeparator() + "    "), //
+				te(0, 14, 0, 14, lineSeparator() + "  "));
+
+		assertFormat(expected, expected, settings);
+	}
+
+	// Use case: closingBracketIndentSize is added to the current nesting level.
+	@Test
+	public void testClosingBracketIndentSizeWithNestedElement() throws BadLocationException {
+		SharedSettings settings = new SharedSettings();
+		settings.getFormattingSettings().setSplitAttributes(SplitAttributes.splitNewLine);
+		settings.getFormattingSettings().setSplitAttributesIndentSize(0);
+		settings.getFormattingSettings().setClosingBracketIndentSize(1);
+		settings.getFormattingSettings().setClosingBracketNewLine(true);
+
+		String content = "<a>" + lineSeparator() + //
+				"  <b c='c' d='d'/>" + lineSeparator() + //
+				"</a>";
+		String expected = "<a>" + lineSeparator() + //
+				"  <b" + lineSeparator() + //
+				"  c='c'" + lineSeparator() + //
+				"  d='d'" + lineSeparator() + //
+				"    />" + lineSeparator() + //
+				"</a>";
+
+		assertFormat(content, expected, settings, //
+				te(1, 4, 1, 5, lineSeparator() + "  "), //
+				te(1, 10, 1, 11, lineSeparator() + "  "), //
+				te(1, 16, 1, 16, lineSeparator() + "    "));
+
+		assertFormat(expected, expected, settings);
+	}
+
+	// Use case: preserving a line break before the closing bracket must not
+	// consume the available line width for the following text.
+	@Test
+	public void testPreservedClosingBracketNewLineDoesNotConsumePreviousLineWidth()
+			throws BadLocationException {
+		SharedSettings settings = new SharedSettings();
+		settings.getFormattingSettings().setSplitAttributes(SplitAttributes.preserve);
+		settings.getFormattingSettings().setPreserveAttributeLineBreaks(true);
+		settings.getFormattingSettings().setMaxLineWidth(20);
+		settings.getFormattingSettings().setTabSize(2);
+		settings.getFormattingSettings().setClosingBracketIndentSize(0);
+
+		String content = "<root>" + lineSeparator() + //
+				"  <a x='1'" + lineSeparator() + //
+				"  >one abcdef</a>" + lineSeparator() + //
+				"</root>";
+
+		assertFormat(content, content, settings);
+	}
+
 	private static void assertFormat(String unformatted, String expected, SharedSettings sharedSettings,
 			TextEdit... expectedEdits) throws BadLocationException {
 		assertFormat(unformatted, expected, sharedSettings, "test://test.html", expectedEdits);

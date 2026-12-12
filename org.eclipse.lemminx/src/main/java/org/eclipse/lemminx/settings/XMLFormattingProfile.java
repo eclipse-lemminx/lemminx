@@ -104,6 +104,7 @@ public class XMLFormattingProfile extends DocumentMatcher {
 	private Boolean preserveEmptyContent;
 	private Integer splitAttributesIndentSize;
 	private Boolean closingBracketNewLine;
+	private Integer closingBracketIndentSize;
 	private String emptyElements;
 	private List<String> preserveSpace;
 	private List<String> blockElements;
@@ -171,6 +172,9 @@ public class XMLFormattingProfile extends DocumentMatcher {
 		}
 		if (closingBracketNewLine != null) {
 			target.setClosingBracketNewLine(closingBracketNewLine);
+		}
+		if (closingBracketIndentSize != null) {
+			target.setClosingBracketIndentSize(closingBracketIndentSize);
 		}
 		if (emptyElements != null) {
 			try {
