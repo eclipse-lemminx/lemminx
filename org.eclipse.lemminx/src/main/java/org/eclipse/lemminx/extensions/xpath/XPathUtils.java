@@ -1,0 +1,138 @@
+/*******************************************************************************
+* Copyright (c) 2026 IBM Corporation and others.
+* All rights reserved. This program and the accompanying materials
+* which accompanies this distribution, and is available at
+* http://www.eclipse.org/legal/epl-v20.html
+*
+* SPDX-License-Identifier: EPL-2.0
+*
+* Contributors:
+*     IBM Corporation - initial API and implementation
+*******************************************************************************/
+package org.eclipse.lemminx.extensions.xpath;
+
+import java.util.Objects;
+
+import org.eclipse.lemminx.dom.DOMAttr;
+import org.eclipse.lemminx.dom.DOMNode;
+import org.eclipse.lemminx.utils.StringUtils;
+
+/**
+ * XPath utilities.
+ */
+public class XPathUtils {
+
+	/**
+	 * XPath kind.
+	 */
+	public enum XPathKind {
+
+		GENERIC("generic", "incl. XMLNS"), //
+		INDEX("index", "by index"), //
+		VALUES("values", "by values"), //
+		NO_NAMESPACE("noNamespace", "excl. XMLNS");
+
+		private final String kind;
+		private final String label;
+
+		XPathKind(String kind, String label) {
+			this.kind = kind;
+			this.label = label;
+		}
+
+		public String getKind() {
+			return kind;
+		}
+
+		public String getLabel() {
+			return label;
+		}
+	}
+
+	/**
+	 * Returns the XPath of the given node.
+	 *
+	 * @param node the DOM node
+	 * @param kind the XPath kind
+	 * @return the XPath of the given node.
+	 */
+	public static String getXPath(DOMNode node, XPathKind kind) {
+		StringBuilder xpath = new StringBuilder();
+		if (node.isAttribute()) {
+			DOMAttr attr = (DOMAttr) node;
+			if (kind == XPathKind.NO_NAMESPACE) {
+				// - <book id="" /> --> @*[local-name()='id']
+				xpath.append("/@*[local-name()='" + attr.getLocalName() + "']");
+			} else {
+				// - <book id="" /> --> @id
+				xpath.append("/@" + attr.getNodeName());
+			}
+			node = attr.getOwnerElement();
+		}
+		while (node != null) {
+			if (node.isElement()) {
+				String step;
+				if (kind == XPathKind.NO_NAMESPACE || isInDefaultNamespace(node)) {
+					// - <lib:book /> --> *[local-name()='book']
+					// - <book xmlns="http://example.com" /> --> *[local-name()='book']
+					step = "/*[local-name()='" + node.getLocalName() + "']";
+				} else {
+					// - <lib:book /> --> lib:book
+					step = "/" + node.getNodeName();
+				}
+				switch (kind) {
+				case INDEX:
+					step += getIndex(node);
+					break;
+				case VALUES:
+					step += getValues(node);
+					break;
+				default:
+					break;
+				}
+				xpath.insert(0, step);
+			}
+			node = node.getParentNode();
+		}
+		return xpath.toString();
+	}
+
+	private static String getIndex(DOMNode element) {
+		String name = element.getNodeName();
+		int index = 0;
+		int count = 0;
+		for (DOMNode sibling : element.getParentNode().getChildren()) {
+			if (sibling.isElement() && Objects.equals(name, sibling.getNodeName())) {
+				count++;
+				if (sibling == element) {
+					index = count;
+				}
+			}
+		}
+		if (count > 1) {
+			// - <book /><book /> --> book[1], book[2]
+			return "[" + index + "]";
+		}
+		// - <book /> --> book
+		return "";
+	}
+
+	private static String getValues(DOMNode element) {
+		if (element.hasAttributes()) {
+			for (DOMAttr attr : element.getAttributeNodes()) {
+				String value = attr.getValue();
+				if (!attr.isXmlns() && value != null) {
+					// - <book id="matilda" /> --> book[@id='matilda']
+					String quote = value.contains("'") ? "\"" : "'";
+					return "[@" + attr.getName() + "=" + quote + value + quote + "]";
+				}
+			}
+		}
+		// - <book /><book /> --> book[1], book[2]
+		return getIndex(element);
+	}
+
+	private static boolean isInDefaultNamespace(DOMNode element) {
+		return element.getPrefix() == null && !StringUtils.isEmpty(element.getNamespaceURI());
+	}
+}
