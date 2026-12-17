@@ -94,12 +94,32 @@ public class CMXSDDocument implements CMDocument, XSElementDeclHelper {
 
 	private final XSLoaderImpl xsLoader;
 
+	private final boolean xsd11;
+
 	public CMXSDDocument(XSModel model, XSLoaderImpl xsLoaderImpl) {
+		this(model, xsLoaderImpl, false);
+	}
+
+	/**
+	 * @param model        the XML Schema model.
+	 * @param xsLoaderImpl the loader of the XML Schema.
+	 * @param xsd11        true if the XML Schema has been loaded with XML Schema
+	 *                     1.1.
+	 */
+	public CMXSDDocument(XSModel model, XSLoaderImpl xsLoaderImpl, boolean xsd11) {
 		this.model = model;
 		this.xsLoader = xsLoaderImpl;
+		this.xsd11 = xsd11;
 		this.elementMappings = new HashMap<>();
 		this.refinedElementMappings = new HashMap<>();
 		this.tracker = createFilesChangedTracker(model);
+	}
+
+	/**
+	 * Returns true if the XML Schema has been loaded with XML Schema 1.1.
+	 */
+	public boolean isXSD11() {
+		return xsd11;
 	}
 
 	/**
@@ -202,6 +222,7 @@ public class CMXSDDocument implements CMDocument, XSElementDeclHelper {
 					: null;
 		}
 		CMXSDElementDeclaration declaration = null;
+		List<XSElementDeclaration> ancestorDeclarations = new ArrayList<>();
 		for (int i = 0; i < paths.size(); i++) {
 			DOMElement elt = paths.get(i);
 			if (i == 0) {
@@ -220,6 +241,15 @@ public class CMXSDDocument implements CMDocument, XSElementDeclHelper {
 			}
 			// Refine CMElementDeclaration with specific type.
 			XSTypeDefinition exactType = findXsiType(elt);
+			if (exactType == null) {
+				// Like in the validator, xsi:type wins over the type alternatives
+				exactType = XSDTypeAlternativeResolver.findType(declaration.getElementDeclaration(), elt,
+						ancestorDeclarations);
+				if (exactType == declaration.getElementDeclaration().getTypeDefinition()) {
+					exactType = null;
+				}
+			}
+			ancestorDeclarations.add(declaration.getElementDeclaration());
 			if (exactType != null) {
 				CMXSDElementDeclaration baseDeclaration = declaration;
 				Map<XSTypeDefinition, CMXSDElementDeclaration> refinedElementMappingsForDeclaration =

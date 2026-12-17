@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<xs:schema xmlns:xs="http://www.w3.org/2001/XMLSchema"
+	xmlns:vc="http://www.w3.org/2007/XMLSchema-versioning" vc:minVersion="1.1">
+	<xs:element name="range">
+		<xs:complexType>
+			<xs:attribute name="min" type="xs:integer" use="required" />
+			<xs:attribute name="max" type="xs:integer" use="required" />
+			<xs:assert test="@min le @max" />
+		</xs:complexType>
+	</xs:element>
+</xs:schema>

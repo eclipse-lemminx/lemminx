@@ -83,6 +83,10 @@ public class XMLModelHandler implements XMLComponent, XMLDocumentFilter {
 
 	private XMLLocator locator;
 
+	private String encoding;
+
+	private NamespaceContext namespaceContext;
+
 	private XMLReader xmlReader;
 
 	private boolean beforeDocumentElement;
@@ -132,6 +136,9 @@ public class XMLModelHandler implements XMLComponent, XMLDocumentFilter {
 				if (xmlReader != null) {
 					validator.setXMLReader(xmlReader);
 				}
+				// The validator is created after the start of the document, which it needs
+				// to initialize itself
+				validator.startDocument(locator, encoding, namespaceContext, null);
 				if (xmlModelValidators == null) {
 					xmlModelValidators = new ArrayList<>();
 				}
@@ -163,6 +170,8 @@ public class XMLModelHandler implements XMLComponent, XMLDocumentFilter {
 			Augmentations augs) throws XNIException {
 		this.beforeDocumentElement = true;
 		this.locator = locator;
+		this.encoding = encoding;
+		this.namespaceContext = namespaceContext;
 		if (xmlModelValidators != null) {
 			for (XMLModelValidator validator : xmlModelValidators) {
 				validator.startDocument(locator, encoding, namespaceContext, augs);

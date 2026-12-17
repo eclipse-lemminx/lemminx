@@ -250,9 +250,9 @@
 			<artifactId>org.eclipse.lsp4j.jsonrpc</artifactId>
 		</dependency>
 		<dependency>
-			<groupId>xerces</groupId>
-			<artifactId>xercesImpl</artifactId>
-			<version>2.12.2</version>
+			<groupId>io.github.xmlschema11</groupId>
+			<artifactId>xmlschema11-parser</artifactId>
+			<version>2.12.3-8</version>
 		</dependency>
 		<dependency>
 			<groupId>xml-apis</groupId>

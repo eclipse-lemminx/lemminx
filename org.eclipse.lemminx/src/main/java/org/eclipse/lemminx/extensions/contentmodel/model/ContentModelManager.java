@@ -23,6 +23,7 @@ import java.util.HashMap;
 import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Map;
+import java.util.Objects;
 import java.util.Set;
 
 import org.eclipse.lemminx.dom.DOMDocument;
@@ -32,6 +33,7 @@ import org.eclipse.lemminx.dom.SchemaLocationHint;
 import org.eclipse.lemminx.extensions.contentmodel.model.ContentModelProvider.Identifier;
 import org.eclipse.lemminx.extensions.contentmodel.participants.diagnostics.LSPXMLGrammarPool;
 import org.eclipse.lemminx.extensions.contentmodel.settings.XMLFileAssociation;
+import org.eclipse.lemminx.extensions.contentmodel.settings.XMLSchemaSettings;
 import org.eclipse.lemminx.extensions.contentmodel.uriresolver.XMLCacheResolverExtension;
 import org.eclipse.lemminx.extensions.contentmodel.uriresolver.XMLCatalogResolverExtension;
 import org.eclipse.lemminx.extensions.contentmodel.uriresolver.XMLFileAssociationResolverExtension;
@@ -60,6 +62,8 @@ public class ContentModelManager {
 	private final LSPXMLGrammarPool grammarPool;
 
 	private boolean resolveExternalEntities;
+
+	private XMLSchemaSettings schemaSettings;
 
 	public ContentModelManager(URIResolverExtensionManager resolverManager) {
 		this.resolverManager = resolverManager;
@@ -270,6 +274,42 @@ public class ContentModelManager {
 		}
 		fillReferencedGrammarInfo(document, document.getNamespaceURI(), null, null, referencedGrammarInfos);
 		return referencedGrammarInfos;
+	}
+
+	/**
+	 * Returns the file URIs of the grammars (XSD, DTD) referenced by the given DOM
+	 * document. A remote grammar is returned only if it's already in the cache:
+	 * this method never downloads it.
+	 *
+	 * @param document the DOM document.
+	 * @return the file URIs of the grammars referenced by the given DOM document.
+	 */
+	public Set<String> getLocalReferencedGrammarURIs(DOMDocument document) {
+		Set<String> uris = new LinkedHashSet<>();
+		for (ContentModelProvider modelProvider : modelProviders) {
+			if (modelProvider.adaptFor(document, false)) {
+				for (Identifier identifier : modelProvider.getIdentifiers(document, null)) {
+					addLocalGrammarURI(document, identifier.getPublicId(), identifier.getSystemId(), uris);
+				}
+			}
+		}
+		addLocalGrammarURI(document, document.getNamespaceURI(), null, uris);
+		return uris;
+	}
+
+	private void addLocalGrammarURI(DOMDocument document, String publicId, String systemId, Set<String> uris) {
+		String uri = resolverManager.resolve(document.getDocumentURI(), publicId, systemId);
+		if (uri != null && cacheResolverExtension.canUseCache(uri)) {
+			try {
+				Path file = CacheResourcesManager.getResourceCachePath(uri);
+				uri = Files.exists(file) ? file.toUri().toString() : null;
+			} catch (IOException e) {
+				uri = null;
+			}
+		}
+		if (URIUtils.isFileResource(uri)) {
+			uris.add(uri);
+		}
 	}
 
 	private void fillReferencedGrammarInfo(DOMDocument document, String publicId, String systemId,
@@ -701,6 +741,30 @@ public class ContentModelManager {
 	 */
 	public void setResolveExternalEntities(boolean resolveExternalEntities) {
 		this.resolveExternalEntities = resolveExternalEntities;
+	}
+
+	/**
+	 * Returns the XML Schema settings used to load the XML Schema content models.
+	 *
+	 * @return the XML Schema settings used to load the XML Schema content models,
+	 *         or null for the default ones.
+	 */
+	public XMLSchemaSettings getSchemaSettings() {
+		return schemaSettings;
+	}
+
+	/**
+	 * Set the XML Schema settings used to load the XML Schema content models.
+	 *
+	 * @param schemaSettings the XML Schema settings.
+	 */
+	public void setSchemaSettings(XMLSchemaSettings schemaSettings) {
+		if (Objects.equals(this.schemaSettings, schemaSettings)) {
+			return;
+		}
+		this.schemaSettings = schemaSettings != null ? new XMLSchemaSettings(schemaSettings) : null;
+		// The content models loaded with the old settings may differ
+		cmDocumentCache.clear();
 	}
 
 	/**
