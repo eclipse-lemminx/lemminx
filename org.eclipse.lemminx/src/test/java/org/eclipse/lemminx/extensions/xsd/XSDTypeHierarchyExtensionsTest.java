@@ -102,6 +102,17 @@ public class XSDTypeHierarchyExtensionsTest extends AbstractCacheBasedTest {
 	}
 
 	@Test
+	public void prepareOnOverridingType() throws BadLocationException {
+		// prepare on |
+		String xml = "<xs:schema xmlns:xs=\"http://www.w3.org/2001/XMLSchema\">\r\n" + //
+				"<xs:override schemaLocation=\"src/test/resources/xsd/typeHierarchy/Base.xsd\"><xs:complexType name=\"Sha|pe\"><xs:complexContent><xs:extension base=\"Root\"/></xs:complexContent></xs:complexType></xs:override>\r\n"
+				+ //
+				"</xs:schema>";
+		testPrepareTypeHierarchyFor(xml, "test.xsd",
+				thi("Shape", SymbolKind.Class, "extends Root", "test.xsd", r(1, 76, 1, 188), r(1, 97, 1, 104)));
+	}
+
+	@Test
 	public void noPrepareOutsideTypeName() throws BadLocationException {
 		// element name
 		String xml = "<xs:schema xmlns:xs=\"http://www.w3.org/2001/XMLSchema\">\r\n" + //
@@ -256,6 +267,18 @@ public class XSDTypeHierarchyExtensionsTest extends AbstractCacheBasedTest {
 	}
 
 	@Test
+	public void supertypesOfOverridingType() throws BadLocationException {
+		// supertypes of |
+		String rootURI = Paths.get("src/test/resources/xsd/typeHierarchy/Root.xsd").toUri().toString();
+		String xml = "<xs:schema xmlns:xs=\"http://www.w3.org/2001/XMLSchema\">\r\n" + //
+				"<xs:override schemaLocation=\"src/test/resources/xsd/typeHierarchy/Base.xsd\"><xs:complexType name=\"Sha|pe\"><xs:complexContent><xs:extension base=\"Root\"/></xs:complexContent></xs:complexType></xs:override>\r\n"
+				+ //
+				"</xs:schema>";
+		testSupertypesFor(xml, "test.xsd",
+				thi("Root", SymbolKind.Class, null, rootURI, r(2, 1, 2, 31), r(2, 22, 2, 28)));
+	}
+
+	@Test
 	public void supertypesWithoutDocumentProvider() {
 		// supertypes of Shape in Base.xsd, without a document provider
 		String rootURI = Paths.get("src/test/resources/xsd/typeHierarchy/Root.xsd").toUri().toString();
@@ -327,6 +350,19 @@ public class XSDTypeHierarchyExtensionsTest extends AbstractCacheBasedTest {
 	}
 
 	@Test
+	public void subtypesOfOverridingType() throws BadLocationException {
+		// subtypes of |
+		String xml = "<xs:schema xmlns:xs=\"http://www.w3.org/2001/XMLSchema\">\r\n" + //
+				"<xs:override schemaLocation=\"src/test/resources/xsd/typeHierarchy/Base.xsd\"><xs:complexType name=\"Sha|pe\"><xs:complexContent><xs:extension base=\"Root\"/></xs:complexContent></xs:complexType></xs:override>\r\n"
+				+ //
+				"<xs:complexType name=\"Circle\"><xs:complexContent><xs:extension base=\"Shape\"/></xs:complexContent></xs:complexType>\r\n"
+				+ //
+				"</xs:schema>";
+		testSubtypesFor(xml, "test.xsd",
+				thi("Circle", SymbolKind.Class, "extends Shape", "test.xsd", r(2, 0, 2, 114), r(2, 21, 2, 29)));
+	}
+
+	@Test
 	public void subtypesIgnoreTypeWithoutName() throws BadLocationException {
 		// subtypes of |
 		String xml = "<xs:schema xmlns:xs=\"http://www.w3.org/2001/XMLSchema\">\r\n" + //
@@ -395,6 +431,34 @@ public class XSDTypeHierarchyExtensionsTest extends AbstractCacheBasedTest {
 				"</xs:schema>";
 		testSubtypesFor(xml, rootURI, indexFiles("Redefining.xsd"),
 				thi("Root", SymbolKind.Class, "extends Root", redefiningURI, r(3, 2, 7, 19), r(3, 23, 3, 29)));
+	}
+
+	@Test
+	public void subtypesInOverridingSchemas() throws BadLocationException {
+		// subtypes of | with Overriding.xsd which overrides Base.xsd which includes
+		// Root.xsd
+		String rootURI = Paths.get("src/test/resources/xsd/typeHierarchy/Root.xsd").toUri().toString();
+		String baseURI = Paths.get("src/test/resources/xsd/typeHierarchy/Base.xsd").toUri().toString();
+		String overridingURI = Paths.get("src/test/resources/xsd/typeHierarchy/Overriding.xsd").toUri().toString();
+		String xml = "<xs:schema xmlns:xs=\"http://www.w3.org/2001/XMLSchema\">\r\n" + //
+				"<xs:complexType name=\"Ro|ot\"/>\r\n" + //
+				"</xs:schema>";
+		testSubtypesFor(xml, rootURI, indexFiles("Base.xsd", "Overriding.xsd"),
+				thi("Shape", SymbolKind.Class, "extends Root", baseURI, r(3, 1, 7, 18), r(3, 22, 3, 29)),
+				thi("Shape", SymbolKind.Class, "extends Root", overridingURI, r(3, 2, 7, 19), r(3, 23, 3, 30)));
+	}
+
+	@Test
+	public void noSubtypesOfOverriddenType() throws BadLocationException {
+		// subtypes of | with Overriding.xsd which overrides Base.xsd: Circle extends
+		// the Shape of Overriding.xsd, which replaces this one
+		String baseURI = Paths.get("src/test/resources/xsd/typeHierarchy/Base.xsd").toUri().toString();
+		String xml = "<xs:schema xmlns:xs=\"http://www.w3.org/2001/XMLSchema\">\r\n" + //
+				"<xs:include schemaLocation=\"Root.xsd\"/>\r\n" + //
+				"<xs:complexType name=\"Sha|pe\"><xs:complexContent><xs:extension base=\"Root\"/></xs:complexContent></xs:complexType>\r\n"
+				+ //
+				"</xs:schema>";
+		testSubtypesFor(xml, baseURI, indexFiles("Overriding.xsd"));
 	}
 
 	@Test

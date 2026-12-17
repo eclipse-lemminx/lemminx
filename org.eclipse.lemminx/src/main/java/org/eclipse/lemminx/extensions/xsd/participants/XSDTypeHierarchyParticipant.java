@@ -52,6 +52,8 @@ import org.eclipse.lsp4j.jsonrpc.CancelChecker;
  * 
  * The types redefined by xs:redefine derive from the types they redefine.
  * 
+ * The types declared in xs:override replace the types they override.
+ * 
  * Subtypes declared in other XML Schemas are found with the workspace index.
  *
  */
@@ -192,11 +194,11 @@ public class XSDTypeHierarchyParticipant extends AbstractTypeHierarchyParticipan
 			for (DOMNode child : documentElement.getChildren()) {
 				if (isGlobalType(child)) {
 					types.add((DOMElement) child);
-				} else if (child.isElement() && XSDUtils.isXSRedefine((DOMElement) child)) {
-					// Types redefined in xs:redefine
-					for (DOMNode redefinedType : child.getChildren()) {
-						if (isGlobalType(redefinedType)) {
-							types.add((DOMElement) redefinedType);
+				} else if (child.isElement() && isRedefineOrOverride((DOMElement) child)) {
+					// Types declared in xs:redefine or xs:override
+					for (DOMNode declaredType : child.getChildren()) {
+						if (isGlobalType(declaredType)) {
+							types.add((DOMElement) declaredType);
 						}
 					}
 				}
@@ -214,11 +216,15 @@ public class XSDTypeHierarchyParticipant extends AbstractTypeHierarchyParticipan
 			return false;
 		}
 		DOMElement parent = element.getParentElement();
-		if (XSDUtils.isXSRedefine(parent)) {
-			// xs:schema/xs:redefine/xs:complexType
+		if (isRedefineOrOverride(parent)) {
+			// xs:schema/xs:redefine/xs:complexType, xs:schema/xs:override/xs:complexType
 			parent = parent.getParentElement();
 		}
 		return XSDUtils.isXSSchema(parent);
+	}
+
+	private static boolean isRedefineOrOverride(DOMElement element) {
+		return XSDUtils.isXSRedefine(element) || XSDUtils.isXSOverride(element);
 	}
 
 	private static TypeHierarchyItem createItem(DOMAttr nameAttr) {
