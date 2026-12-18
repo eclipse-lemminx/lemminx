@@ -1,0 +1,4 @@
+[
+  { "keyword": "let $x := ... return", "snippet": "let $${1:var} := ${2:expr} return ${3:result}", "specUrl": "https://www.w3.org/TR/xpath-30/#id-let-expressions",   "description": "Let expression: binds a variable to a value.\n`let $x := count(//item) return $x * 2`" },
+  { "keyword": "||",                   "params": ["expr"],                                           "specUrl": "https://www.w3.org/TR/xpath-30/#id-string-concat-expr", "description": "String concatenation operator.\n`\"Hello\" || \" \" || \"World\"`" }
+]
