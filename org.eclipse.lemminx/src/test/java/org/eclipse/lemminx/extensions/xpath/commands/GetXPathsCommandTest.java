@@ -19,7 +19,6 @@ import java.util.stream.Collectors;
 
 import org.eclipse.lemminx.MockXMLLanguageServer;
 import org.eclipse.lemminx.commons.TextDocument;
-import org.eclipse.lemminx.extensions.xpath.XPathItem;
 import org.eclipse.lsp4j.Position;
 import org.eclipse.lsp4j.TextDocumentIdentifier;
 import org.junit.jupiter.api.Test;
@@ -88,6 +87,16 @@ public class GetXPathsCommandTest {
 				"/library", //
 				"/library", //
 				"/*[local-name()='library']");
+	}
+
+	@Test
+	public void attributeStartingWithXmlns() throws Exception {
+		String xml = "<library xmlns|Hint=\"city\" />";
+		assertXPaths(xml, //
+				"/library/@xmlnsHint", //
+				"/library/@xmlnsHint", //
+				"/library[@xmlnsHint='city']/@xmlnsHint", //
+				"/*[local-name()='library']/@*[local-name()='xmlnsHint']");
 	}
 
 	@Test

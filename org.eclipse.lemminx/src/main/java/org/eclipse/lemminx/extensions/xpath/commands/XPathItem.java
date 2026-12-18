@@ -9,7 +9,7 @@
 * Contributors:
 *     IBM Corporation - initial API and implementation
 *******************************************************************************/
-package org.eclipse.lemminx.extensions.xpath;
+package org.eclipse.lemminx.extensions.xpath.commands;
 
 /**
  * XPath item returned by the "xml.xpath.getXPaths" command.

@@ -9,14 +9,14 @@
 * Contributors:
 *     IBM Corporation - initial API and implementation
 *******************************************************************************/
-package org.eclipse.lemminx.extensions.xpath;
+package org.eclipse.lemminx.extensions.xpath.commands;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 
 import org.eclipse.lemminx.dom.DOMDocument;
 import org.eclipse.lemminx.dom.DOMNode;
 import org.eclipse.lemminx.dom.DOMParser;
-import org.eclipse.lemminx.extensions.xpath.XPathUtils.XPathKind;
+import org.eclipse.lemminx.extensions.xpath.commands.XPathUtils.XPathKind;
 import org.junit.jupiter.api.Test;
 
 /**
@@ -62,6 +62,22 @@ public class XPathUtilsTest {
 	}
 
 	@Test
+	public void valuesWithEntity() {
+		String xml = "<library>\r\n" + //
+				"	<book title=\"Tom &amp; Jerry\">Mati|lda</book>\r\n" + //
+				"</library>";
+		assertXPath(xml, XPathKind.VALUES, "/library/book[@title='Tom & Jerry']");
+	}
+
+	@Test
+	public void valuesWithBothQuotes() {
+		String xml = "<library>\r\n" + //
+				"	<book title=\"It's &quot;good&quot;\" id=\"matilda\">Mati|lda</book>\r\n" + //
+				"</library>";
+		assertXPath(xml, XPathKind.VALUES, "/library/book[@id='matilda']");
+	}
+
+	@Test
 	public void genericWithPrefix() {
 		String xml = "<lib:library xmlns:lib=\"http://example.com/library\">\r\n" + //
 				"	<lib:book>Mati|lda</lib:book>\r\n" + //
@@ -92,6 +108,25 @@ public class XPathUtilsTest {
 				"	<book>Mati|lda</book>\r\n" + //
 				"</library>";
 		assertXPath(xml, XPathKind.INDEX, "/*[local-name()='library']/*[local-name()='book'][2]");
+	}
+
+	@Test
+	public void indexWithDefaultNamespaceAndPrefix() {
+		String xml = "<library xmlns=\"http://example.com/library\">\r\n" + //
+				"	<book>Harry Potter</book>\r\n" + //
+				"	<p:book xmlns:p=\"http://example.com/other\">Cooking</p:book>\r\n" + //
+				"	<book>Mati|lda</book>\r\n" + //
+				"</library>";
+		assertXPath(xml, XPathKind.INDEX, "/*[local-name()='library']/*[local-name()='book'][3]");
+	}
+
+	@Test
+	public void indexIgnoresSiblingInDefaultNamespace() {
+		String xml = "<library>\r\n" + //
+				"	<book xmlns=\"http://example.com/other\">Cooking</book>\r\n" + //
+				"	<book>Mati|lda</book>\r\n" + //
+				"</library>";
+		assertXPath(xml, XPathKind.INDEX, "/library/book");
 	}
 
 	@Test

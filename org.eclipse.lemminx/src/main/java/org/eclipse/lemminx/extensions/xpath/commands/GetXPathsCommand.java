@@ -18,9 +18,7 @@ import java.util.List;
 import org.eclipse.lemminx.dom.DOMAttr;
 import org.eclipse.lemminx.dom.DOMDocument;
 import org.eclipse.lemminx.dom.DOMNode;
-import org.eclipse.lemminx.extensions.xpath.XPathItem;
-import org.eclipse.lemminx.extensions.xpath.XPathUtils;
-import org.eclipse.lemminx.extensions.xpath.XPathUtils.XPathKind;
+import org.eclipse.lemminx.extensions.xpath.commands.XPathUtils.XPathKind;
 import org.eclipse.lemminx.services.IXMLDocumentProvider;
 import org.eclipse.lemminx.services.extensions.commands.AbstractDOMDocumentCommandHandler;
 import org.eclipse.lemminx.services.extensions.commands.ArgumentsUtils;
@@ -65,7 +63,7 @@ public class GetXPathsCommand extends AbstractDOMDocumentCommandHandler {
 
 	private static DOMNode findNode(DOMDocument document, int offset) {
 		DOMAttr attr = document.findAttrAt(offset);
-		if (attr != null && !attr.isXmlns() && attr.getOwnerElement() != null) {
+		if (attr != null && !XPathUtils.isNamespaceDeclaration(attr) && attr.getOwnerElement() != null) {
 			// - <book i|d="matilda" />
 			return attr;
 		}

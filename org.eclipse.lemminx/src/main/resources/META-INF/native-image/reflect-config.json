@@ -326,6 +326,10 @@
         "allDeclaredMethods": true
     },
 	{
+		"name": "org.eclipse.lemminx.extensions.xpath.commands.XPathItem",
+		"allDeclaredFields": true
+	},
+	{
 		"name": "org.eclipse.lemminx.utils.platform.Memory",
 		"allDeclaredFields": true,
 		"methods": [{

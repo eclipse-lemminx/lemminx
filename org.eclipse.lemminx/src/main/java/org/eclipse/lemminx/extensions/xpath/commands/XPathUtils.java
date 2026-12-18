@@ -9,7 +9,9 @@
 * Contributors:
 *     IBM Corporation - initial API and implementation
 *******************************************************************************/
-package org.eclipse.lemminx.extensions.xpath;
+package org.eclipse.lemminx.extensions.xpath.commands;
+
+import static org.apache.commons.lang3.StringEscapeUtils.unescapeXml;
 
 import java.util.Objects;
 
@@ -98,11 +100,10 @@ public class XPathUtils {
 	}
 
 	private static String getIndex(DOMNode element) {
-		String name = element.getNodeName();
 		int index = 0;
 		int count = 0;
 		for (DOMNode sibling : element.getParentNode().getChildren()) {
-			if (sibling.isElement() && Objects.equals(name, sibling.getNodeName())) {
+			if (sibling.isElement() && hasSameName(element, sibling)) {
 				count++;
 				if (sibling == element) {
 					index = count;
@@ -117,15 +118,26 @@ public class XPathUtils {
 		return "";
 	}
 
+	private static boolean hasSameName(DOMNode element, DOMNode sibling) {
+		if (isInDefaultNamespace(element)) {
+			// *[local-name()='book'] matches <book /> and <p:book />
+			return Objects.equals(element.getLocalName(), sibling.getLocalName());
+		}
+		// book doesn't match <book xmlns="http://example.com" />
+		return Objects.equals(element.getNodeName(), sibling.getNodeName()) && !isInDefaultNamespace(sibling);
+	}
+
 	private static String getValues(DOMNode element) {
 		if (element.hasAttributes()) {
 			for (DOMAttr attr : element.getAttributeNodes()) {
-				String value = attr.getValue();
-				if (!attr.isXmlns() && value != null) {
-					// - <book id="matilda" /> --> book[@id='matilda']
-					String quote = value.contains("'") ? "\"" : "'";
-					return "[@" + attr.getName() + "=" + quote + value + quote + "]";
+				// - title="Tom &amp; Jerry" --> Tom & Jerry
+				String value = unescapeXml(attr.getValue());
+				if (isNamespaceDeclaration(attr) || value == null || (value.contains("'") && value.contains("\""))) {
+					continue;
 				}
+				// - <book id="matilda" /> --> book[@id='matilda']
+				String quote = value.contains("'") ? "\"" : "'";
+				return "[@" + attr.getName() + "=" + quote + value + quote + "]";
 			}
 		}
 		// - <book /><book /> --> book[1], book[2]
@@ -134,5 +146,10 @@ public class XPathUtils {
 
 	private static boolean isInDefaultNamespace(DOMNode element) {
 		return element.getPrefix() == null && !StringUtils.isEmpty(element.getNamespaceURI());
+	}
+
+	static boolean isNamespaceDeclaration(DOMAttr attr) {
+		// - xmlns="http://example.com", xmlns:lib="http://example.com"
+		return attr.isDefaultXmlns() || attr.isNoDefaultXmlns();
 	}
 }
