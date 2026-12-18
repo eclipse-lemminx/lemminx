@@ -12,8 +12,14 @@
  */
 package org.eclipse.lemminx.extensions.xsl;
 
+import org.eclipse.lemminx.extensions.index.WorkspaceIndex;
+import org.eclipse.lemminx.extensions.xsl.participants.XSLTSourceDocumentCodeLensParticipant;
+import org.eclipse.lemminx.extensions.xsl.settings.XSLTSettings;
+import org.eclipse.lemminx.extensions.xsl.xpath.XSLTXPathContextProvider;
 import org.eclipse.lemminx.services.extensions.IXMLExtension;
 import org.eclipse.lemminx.services.extensions.XMLExtensionsRegistry;
+import org.eclipse.lemminx.services.extensions.save.ISaveContext;
+import org.eclipse.lemminx.xpath.XPathContextManager;
 import org.eclipse.lsp4j.InitializeParams;
 
 /**
@@ -22,11 +28,27 @@ import org.eclipse.lsp4j.InitializeParams;
 public class XSLPlugin implements IXMLExtension {
 
 	private XSLURIResolverExtension uiResolver;
+	private XSLTXPathContextProvider xpathProvider;
 
 	@Override
 	public void start(InitializeParams params, XMLExtensionsRegistry registry) {
 		uiResolver = new XSLURIResolverExtension(registry.getDocumentProvider());
 		registry.getResolverExtensionManager().registerResolver(uiResolver);
+
+		xpathProvider = new XSLTXPathContextProvider(registry.getDocumentProvider(),
+				() -> registry.getComponent(WorkspaceIndex.class));
+
+		XPathContextManager.getOrCreate(registry).registerProvider(xpathProvider);
+		registry.registerCodeLensParticipant(new XSLTSourceDocumentCodeLensParticipant(xpathProvider));
+	}
+
+	@Override
+	public void doSave(ISaveContext saveContext) {
+		if (saveContext.getType() == ISaveContext.SaveContextType.SETTINGS && xpathProvider != null) {
+			XSLTSettings settings = XSLTSettings.getXSLTSettings(saveContext.getSettings());
+			xpathProvider.setXsltSettings(settings);
+			saveContext.requestCodeLensRefresh();
+		}
 	}
 
 	@Override

@@ -46,6 +46,8 @@ public final class GrammarReference {
 	public enum Kind {
 		/** {@code <?xml-model href="..."?>} (UC14) */
 		XML_MODEL_HREF,
+		/** {@code <?xml-stylesheet href="..."?>} */
+		XML_STYLESHEET_HREF,
 		/** {@code xsi:schemaLocation="ns path"} — the path part (UC16) */
 		SCHEMA_LOCATION,
 		/** {@code xsi:noNamespaceSchemaLocation="..."} (UC15) */

@@ -87,6 +87,7 @@ final class IndexFileScanner {
 			List<IGrammarReferenceContributor> contributors,
 			List<GrammarReference> refs, Set<String> names) throws IOException {
 		boolean isXmlModel = false;
+		boolean isXmlStylesheet = false;
 		String currentElement = null;
 		int attrKind = ATTR_NONE;
 
@@ -96,13 +97,17 @@ final class IndexFileScanner {
 
 				case PI_NAME:
 					isXmlModel = "xml-model".equals(scanner.getValue());
+					isXmlStylesheet = "xml-stylesheet".equals(scanner.getValue());
 					break;
 
 				case PI_CONTENT:
 					if (isXmlModel) {
 						extractXmlModelHref(scanner, scanner.getValue(), refs, names);
+					} else if (isXmlStylesheet) {
+						extractXmlStylesheetHref(scanner, scanner.getValue(), refs, names);
 					}
 					isXmlModel = false;
+					isXmlStylesheet = false;
 					break;
 
 				case START_TAG:
@@ -329,10 +334,66 @@ final class IndexFileScanner {
 
 		String val = decode(content.substring(valStart, valEnd));
 		addFilePath(names, val);
+		int[] pos2 = adjustPIValuePosition(content, valStart, valEnd, piLine, piStartChar);
 		refs.add(new GrammarReference(
-				piOffset + valStart, piLine,
-				piStartChar + valStart, piStartChar + valEnd,
+				piOffset + valStart, pos2[0], pos2[1], pos2[2],
 				val, GrammarReference.Kind.XML_MODEL_HREF));
+	}
+
+	/**
+	 * Finds the {@code href} attribute value within {@code <?xml-stylesheet ...?>} PI content
+	 * and adds it as a {@link GrammarReference.Kind#XML_STYLESHEET_HREF} reference.
+	 */
+	private static void extractXmlStylesheetHref(IndexScanner scanner, String content,
+			List<GrammarReference> refs, Set<String> names) {
+		int piOffset    = scanner.getOffset();
+		int piLine      = scanner.getLine();
+		int piStartChar = scanner.getStartChar();
+
+		int idx = content.indexOf("href");
+		if (idx < 0) return;
+		int pos = idx + 4; // past "href"
+		while (pos < content.length() && Character.isWhitespace(content.charAt(pos))) pos++;
+		if (pos >= content.length() || content.charAt(pos) != '=') return;
+		pos++; // past '='
+		while (pos < content.length() && Character.isWhitespace(content.charAt(pos))) pos++;
+		if (pos >= content.length()) return;
+		char q = content.charAt(pos);
+		if (q != '"' && q != '\'') return;
+		int valStart = pos + 1;
+		int valEnd = content.indexOf(q, valStart);
+		if (valEnd < 0) return;
+
+		String val = decode(content.substring(valStart, valEnd));
+		addFilePath(names, val);
+		int[] pos2 = adjustPIValuePosition(content, valStart, valEnd, piLine, piStartChar);
+		refs.add(new GrammarReference(
+				piOffset + valStart, pos2[0], pos2[1], pos2[2],
+				val, GrammarReference.Kind.XML_STYLESHEET_HREF));
+	}
+
+	/**
+	 * Adjusts line/column positions for a value within PI content that may span
+	 * multiple lines. When {@code href} appears after a line break, {@code piLine}
+	 * and {@code piStartChar + valStart} would point to the wrong line.
+	 *
+	 * @return int[3]: { adjustedLine, adjustedStartChar, adjustedEndChar }
+	 */
+	private static int[] adjustPIValuePosition(String content, int valStart, int valEnd,
+			int piLine, int piStartChar) {
+		int lineBreaks = 0;
+		int lastNewline = -1;
+		for (int i = 0; i < valStart; i++) {
+			if (content.charAt(i) == '\n') {
+				lineBreaks++;
+				lastNewline = i;
+			}
+		}
+		if (lineBreaks == 0) {
+			return new int[]{piLine, piStartChar + valStart, piStartChar + valEnd};
+		}
+		int col = valStart - lastNewline - 1;
+		return new int[]{piLine + lineBreaks, col, col + (valEnd - valStart)};
 	}
 
 	// ---- Name helpers ----

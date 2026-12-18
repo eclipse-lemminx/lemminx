@@ -1,0 +1,41 @@
+[
+  {
+    "keyword": "element()",
+    "snippet": "element(${1:name})",
+    "specUrl": "https://www.w3.org/TR/xpath20/#id-sequencetype-syntax",
+    "description": "Matches element nodes. The optional argument specifies the element name or wildcard.\n`element(street)` matches elements named `street`."
+  },
+  {
+    "keyword": "attribute()",
+    "snippet": "attribute(${1:name})",
+    "specUrl": "https://www.w3.org/TR/xpath20/#id-sequencetype-syntax",
+    "description": "Matches attribute nodes. The optional argument specifies the attribute name.\n`attribute(id)` matches attributes named `id`."
+  },
+  {
+    "keyword": "document-node()",
+    "specUrl": "https://www.w3.org/TR/xpath20/#id-sequencetype-syntax",
+    "description": "Matches document nodes (the root of a document tree).\n`document-node()` or `document-node(element(root))`"
+  },
+  {
+    "keyword": "schema-element()",
+    "snippet": "schema-element(${1:name})",
+    "specUrl": "https://www.w3.org/TR/xpath20/#id-sequencetype-syntax",
+    "description": "Matches elements that conform to the schema declaration of the given element name.\n`schema-element(po:purchaseOrder)`"
+  },
+  {
+    "keyword": "schema-attribute()",
+    "snippet": "schema-attribute(${1:name})",
+    "specUrl": "https://www.w3.org/TR/xpath20/#id-sequencetype-syntax",
+    "description": "Matches attributes that conform to the schema declaration of the given attribute name.\n`schema-attribute(id)`"
+  },
+  {
+    "keyword": "item()",
+    "specUrl": "https://www.w3.org/TR/xpath20/#id-sequencetype-syntax",
+    "description": "Matches any single item (node or atomic value).\n`item()*` denotes a sequence of zero or more items."
+  },
+  {
+    "keyword": "empty-sequence()",
+    "specUrl": "https://www.w3.org/TR/xpath20/#id-sequencetype-syntax",
+    "description": "Denotes the empty sequence type. Used to declare functions that return nothing.\n`as empty-sequence()`"
+  }
+]
