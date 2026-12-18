@@ -1,0 +1,58 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<xs:schema xmlns:xs="http://www.w3.org/2001/XMLSchema">
+  <xs:element name="order">
+    <xs:complexType>
+      <xs:sequence>
+        <xs:element name="number" type="xs:string" />
+        <xs:element name="orderDate" type="xs:string" />
+        <xs:element name="customer">
+          <xs:complexType>
+            <xs:sequence>
+              <xs:element name="name" type="xs:string" />
+              <xs:element name="email" type="xs:string" />
+              <xs:element name="billingAddress">
+                <xs:complexType>
+                  <xs:sequence>
+                    <xs:element name="street" type="xs:string" />
+                    <xs:element name="zipCode" type="xs:string" />
+                    <xs:element name="city" type="xs:string" />
+                    <xs:element name="country" type="xs:string" />
+                  </xs:sequence>
+                </xs:complexType>
+              </xs:element>
+            </xs:sequence>
+          </xs:complexType>
+        </xs:element>
+        <xs:element name="lines">
+          <xs:complexType>
+            <xs:sequence>
+              <xs:element name="line" maxOccurs="unbounded">
+                <xs:complexType>
+                  <xs:sequence>
+                    <xs:element name="reference" type="xs:string" />
+                    <xs:element name="description" type="xs:string" />
+                    <xs:element name="quantity" type="xs:string" />
+                    <xs:element name="unitPrice" type="xs:string" />
+                    <xs:element name="lineTotal" type="xs:string" />
+                  </xs:sequence>
+                </xs:complexType>
+              </xs:element>
+            </xs:sequence>
+          </xs:complexType>
+        </xs:element>
+        <xs:element name="totals">
+          <xs:complexType>
+            <xs:sequence>
+              <xs:element name="subtotal" type="xs:string" />
+              <xs:element name="vatRate" type="xs:string" />
+              <xs:element name="vatAmount" type="xs:string" />
+              <xs:element name="discount" type="xs:string" />
+              <xs:element name="total" type="xs:string" />
+            </xs:sequence>
+          </xs:complexType>
+        </xs:element>
+      </xs:sequence>
+      <xs:attribute name="status" use="required" type="xs:string"/>
+    </xs:complexType>
+  </xs:element>
+</xs:schema>

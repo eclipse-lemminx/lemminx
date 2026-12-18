@@ -372,6 +372,14 @@
 			"parameterTypes": []
 		}]
 	},
+	{
+		"name": "org.eclipse.lemminx.extensions.xsl.settings.XSLTSettings",
+		"allDeclaredFields": true,
+		"methods": [{
+			"name": "<init>",
+			"parameterTypes": []
+		}]
+	},
     {
         "name": "org.eclipse.lemminx.extensions.xerces.xmlmodel.XMLModelValidatorFactory",
         "allDeclaredMethods": true

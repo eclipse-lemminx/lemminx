@@ -14,6 +14,8 @@ package org.eclipse.lemminx.utils;
 import org.eclipse.lemminx.commons.CharSequenceReader;
 import java.io.InputStream;
 import java.net.URL;
+import java.util.logging.Level;
+import java.util.logging.Logger;
 
 import javax.xml.parsers.ParserConfigurationException;
 import javax.xml.parsers.SAXParserFactory;
@@ -236,6 +238,8 @@ public class DOMUtils {
 		return element.getChildNodes().getLength() == 1 && element.getFirstChild().isText();
 	}
 
+	private static final Logger LOGGER = Logger.getLogger(DOMUtils.class.getName());
+
 	/**
 	 * Returns the DOM document from the given XML Schema uri.
 	 * 
@@ -249,6 +253,7 @@ public class DOMUtils {
 			String text = new String(bytes, IOUtils.detectXmlEncoding(bytes));
 			return DOMParser.getInstance().parse(text, documentURI, resolverExtensionManager);
 		} catch (Exception e) {
+			LOGGER.log(Level.WARNING, "Failed to load document from URI: " + documentURI, e);
 			return null;
 		}
 	}

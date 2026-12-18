@@ -624,4 +624,117 @@ public class IndexFileScannerTest {
 		assertRef(refs.get(0), "http://www.w3.org/2001/XMLSchema",
 				GrammarReference.Kind.NAMESPACE_DECL, 0, 21, 53);
 	}
+
+	// ---- xml-stylesheet href ----
+
+	@Test
+	public void testXmlStylesheetHref() throws IOException {
+		// <?xml-stylesheet type="text/xsl" href="order.xsl"?>
+		//  0         1         2         3         4
+		//  012345678901234567890123456789012345678901234567890
+		// PI content starts at offset 18 (after "<?xml-stylesheet ").
+		// "type=\"text/xsl\" href=\"" = 21 chars → href value at content offset 21
+		// piStartChar = 18, valStart within content = 21 → startChar = 39, len("order.xsl")=9 → endChar=48
+		Path file = writeFile("order.xml",
+				"<?xml-stylesheet type=\"text/xsl\" href=\"order.xsl\"?>\n<order/>");
+		List<GrammarReference> refs = new ArrayList<>();
+		Set<String> names = new LinkedHashSet<>();
+		boolean partial = scan(file, refs, names);
+
+		assertFalse(partial);
+		assertEquals(1, refs.size());
+		GrammarReference ref = refOfKind(refs, GrammarReference.Kind.XML_STYLESHEET_HREF);
+		assertEquals("order.xsl", ref.value());
+		assertNames(names, "order.xsl", "order");
+	}
+
+	@Test
+	public void testXmlStylesheetHrefOnlyNoType() throws IOException {
+		// <?xml-stylesheet href="style.xsl"?>
+		// PI content starts at offset 18, href at offset 0 within content → 5 chars "href=" then quote
+		// piStartChar=18, valStart=5+1=6 → startChar=24, len("style.xsl")=9 → endChar=33
+		Path file = writeFile("doc.xml",
+				"<?xml-stylesheet href=\"style.xsl\"?>\n<root/>");
+		List<GrammarReference> refs = new ArrayList<>();
+		Set<String> names = new LinkedHashSet<>();
+		scan(file, refs, names);
+
+		assertEquals(1, refs.size());
+		GrammarReference ref = refOfKind(refs, GrammarReference.Kind.XML_STYLESHEET_HREF);
+		assertEquals("style.xsl", ref.value());
+		assertNames(names, "style.xsl", "root");
+	}
+
+	@Test
+	public void testXmlStylesheetHrefWithSingleQuotes() throws IOException {
+		Path file = writeFile("doc.xml",
+				"<?xml-stylesheet href='report.xsl'?>\n<report/>");
+		List<GrammarReference> refs = refs(file);
+
+		assertEquals(1, refs.size());
+		assertEquals(GrammarReference.Kind.XML_STYLESHEET_HREF, refs.get(0).kind());
+		assertEquals("report.xsl", refs.get(0).value());
+	}
+
+	@Test
+	public void testXmlStylesheetHrefRelativePath() throws IOException {
+		Path file = writeFile("doc.xml",
+				"<?xml-stylesheet href=\"../xslt/order.xsl\"?>\n<root/>");
+		List<GrammarReference> refs = refs(file);
+
+		assertEquals(1, refs.size());
+		assertEquals("../xslt/order.xsl", refs.get(0).value());
+		assertEquals(GrammarReference.Kind.XML_STYLESHEET_HREF, refs.get(0).kind());
+	}
+
+	@Test
+	public void testXmlModelAndXmlStylesheetBothIndexed() throws IOException {
+		// Both PIs in the same file — both should be indexed
+		Path file = writeFile("doc.xml",
+				"<?xml-model href=\"schema.xsd\"?>\n" +
+				"<?xml-stylesheet href=\"style.xsl\"?>\n" +
+				"<root/>");
+		List<GrammarReference> refs = refs(file);
+
+		assertEquals(2, refs.size());
+		assertTrue(refs.stream().anyMatch(r -> r.kind() == GrammarReference.Kind.XML_MODEL_HREF
+				&& "schema.xsd".equals(r.value())));
+		assertTrue(refs.stream().anyMatch(r -> r.kind() == GrammarReference.Kind.XML_STYLESHEET_HREF
+				&& "style.xsl".equals(r.value())));
+	}
+
+	@Test
+	public void testXmlStylesheetWithoutHrefProducesNoRef() throws IOException {
+		// PI with no href attribute should produce no ref
+		Path file = writeFile("doc.xml",
+				"<?xml-stylesheet type=\"text/css\"?>\n<root/>");
+		List<GrammarReference> refs = refs(file);
+
+		assertTrue(refs.stream().noneMatch(r -> r.kind() == GrammarReference.Kind.XML_STYLESHEET_HREF),
+				"No XML_STYLESHEET_HREF expected when href is absent");
+	}
+
+	@Test
+	public void testXmlStylesheetHrefOnSecondLineOfPI() throws IOException {
+		// PI content spans two lines: href is on the second line.
+		// Content after target: "type=\"text/xsl\"\nhref=\"order.xsl\""
+		//   positions:           0123456789012345 6789012345678
+		//   \n at position 15; "href=\"" = 6 chars; value starts at 22
+		//   lineBreaks=1, lastNewline=15 → col = 22-15-1 = 6; endChar = 6+9 = 15
+		//   piLine = 0 → valLine = 1
+		Path file = writeFile("multi.xml",
+				"<?xml-stylesheet type=\"text/xsl\"\nhref=\"order.xsl\"?>\n<root/>");
+
+		List<GrammarReference> refs = new ArrayList<>();
+		Set<String> names = new LinkedHashSet<>();
+		scan(file, refs, names);
+
+		assertEquals(1, refs.size());
+		GrammarReference ref = refOfKind(refs, GrammarReference.Kind.XML_STYLESHEET_HREF);
+		assertRef(ref, "order.xsl", GrammarReference.Kind.XML_STYLESHEET_HREF,
+				1,  // line 1 (second line of the file)
+				6,  // column: "href=\"" = 6 chars from the start of the second line
+				15  // endChar: 6 + len("order.xsl") = 15
+		);
+	}
 }

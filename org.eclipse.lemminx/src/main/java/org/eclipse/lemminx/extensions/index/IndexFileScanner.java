@@ -26,16 +26,36 @@ import org.eclipse.lemminx.services.extensions.IIndexFileScannerContributor;
  * Single-pass streaming scanner that populates both a {@link GrammarReference}
  * list and a bloom-filter name set from an XML file in one forward read.
  *
+ * <h3>Purpose</h3>
  * <p>Replaces the previous two-scan approach used by {@link WorkspaceIndex}
  * ({@code GrammarReferenceLocator} then {@code XMLReferenceCollector}), combining
  * both into one {@link IndexScanner} pass. Peak heap per file = the reader's
  * internal buffer (~8 KB) plus the small strings captured per token; the whole
- * file is never loaded into memory.
+ * file is never loaded into memory.</p>
  *
+ * <h3>Performance</h3>
  * <p>An optional {@code maxChars} limit stops scanning early for performance
  * (not memory). Files that hit the limit are marked partial and always returned
  * as candidates by {@link WorkspaceIndex#findReferencingFiles}, avoiding false
- * negatives.
+ * negatives.</p>
+ *
+ * <h3>What is Extracted</h3>
+ * <ul>
+ *   <li><b>Grammar References:</b> Schema locations, DOCTYPE declarations, namespace URIs,
+ *       xml-model/xml-stylesheet hrefs — anything that points to an external grammar file</li>
+ *   <li><b>Bloom Filter Names:</b> Element names, attribute values (type/ref/name), file paths,
+ *       namespace URIs — used for fast "might reference" checks in workspace indexing</li>
+ * </ul>
+ *
+ * <h3>Attribute Classification</h3>
+ * <p>The scanner classifies attributes into categories (ATTR_* constants) to determine
+ * how to extract their values:</p>
+ * <ul>
+ *   <li><b>Path attributes:</b> href, schemaLocation → extract as file paths</li>
+ *   <li><b>Pair attributes:</b> xsi:schemaLocation → split into namespace/path pairs</li>
+ *   <li><b>Symbol attributes:</b> type, ref, name → extract local names for bloom filter</li>
+ *   <li><b>Namespace attributes:</b> xmlns → extract namespace URIs</li>
+ * </ul>
  */
 final class IndexFileScanner {
 
@@ -87,6 +107,7 @@ final class IndexFileScanner {
 			List<IGrammarReferenceContributor> contributors,
 			List<GrammarReference> refs, Set<String> names) throws IOException {
 		boolean isXmlModel = false;
+		boolean isXmlStylesheet = false;
 		String currentElement = null;
 		int attrKind = ATTR_NONE;
 
@@ -96,13 +117,17 @@ final class IndexFileScanner {
 
 				case PI_NAME:
 					isXmlModel = "xml-model".equals(scanner.getValue());
+					isXmlStylesheet = "xml-stylesheet".equals(scanner.getValue());
 					break;
 
 				case PI_CONTENT:
 					if (isXmlModel) {
 						extractXmlModelHref(scanner, scanner.getValue(), refs, names);
+					} else if (isXmlStylesheet) {
+						extractXmlStylesheetHref(scanner, scanner.getValue(), refs, names);
 					}
 					isXmlModel = false;
+					isXmlStylesheet = false;
 					break;
 
 				case START_TAG:
@@ -152,8 +177,18 @@ final class IndexFileScanner {
 
 	// ---- Attribute classification ----
 
+	/**
+	 * Classifies an attribute by its name and context to determine how its value
+	 * should be extracted and indexed.
+	 *
+	 * @param fullName    the attribute's qualified name (may include namespace prefix)
+	 * @param elementName the local name of the containing element
+	 * @param contributors extension-provided attribute classifiers
+	 * @return an ATTR_* constant indicating the extraction strategy
+	 */
 	private static int classifyAttribute(String fullName, String elementName,
 			List<IGrammarReferenceContributor> contributors) {
+		// Split qualified name into prefix and local parts
 		int colon = fullName.lastIndexOf(':');
 		String local;
 		String prefix;
@@ -204,6 +239,27 @@ final class IndexFileScanner {
 
 	// ---- Attribute value processing ----
 
+	/**
+	 * Processes an attribute value based on its classification, extracting grammar
+	 * references and bloom-filter names as appropriate.
+	 *
+	 * <p>Different attribute kinds require different extraction strategies:</p>
+	 * <ul>
+	 *   <li><b>SCHEMA_LOCATION_XSI / CONTRIBUTOR_PAIRS:</b> Split whitespace-separated
+	 *       namespace/path pairs (e.g., "ns1 path1 ns2 path2")</li>
+	 *   <li><b>NO_NS_SCHEMA_LOCATION / SCHEMA_LOCATION_PLAIN / HREF:</b> Extract as
+	 *       single file path</li>
+	 *   <li><b>XMLNS:</b> Extract as namespace URI for catalog lookup</li>
+	 *   <li><b>TYPE / REF / BASE / NAME / SUBSTITUTION_GROUP:</b> Extract local name
+	 *       for symbol matching</li>
+	 * </ul>
+	 *
+	 * @param scanner  the scanner providing position information
+	 * @param rawValue the raw attribute value (may contain XML entities)
+	 * @param attrKind the ATTR_* classification constant
+	 * @param refs     output list for grammar references
+	 * @param names    output set for bloom-filter names
+	 */
 	private static void processAttributeValue(IndexScanner scanner, String rawValue,
 			int attrKind, List<GrammarReference> refs, Set<String> names) {
 		if (rawValue.isEmpty()) return;
@@ -309,45 +365,130 @@ final class IndexFileScanner {
 	 */
 	private static void extractXmlModelHref(IndexScanner scanner, String content,
 			List<GrammarReference> refs, Set<String> names) {
+		extractPIHref(scanner, content, GrammarReference.Kind.XML_MODEL_HREF, refs, names);
+	}
+
+	/**
+	 * Finds the {@code href} attribute value within {@code <?xml-stylesheet ...?>} PI content
+	 * and adds it as a {@link GrammarReference.Kind#XML_STYLESHEET_HREF} reference.
+	 */
+	private static void extractXmlStylesheetHref(IndexScanner scanner, String content,
+			List<GrammarReference> refs, Set<String> names) {
+		extractPIHref(scanner, content, GrammarReference.Kind.XML_STYLESHEET_HREF, refs, names);
+	}
+
+	/**
+	 * Generic helper to extract the {@code href} attribute value from processing
+	 * instruction content (xml-model or xml-stylesheet).
+	 *
+	 * <p>Parses pseudo-attribute syntax: {@code href="value"} or {@code href='value'}
+	 * within the PI content string, handling whitespace around the equals sign.</p>
+	 *
+	 * @param scanner the scanner providing position information
+	 * @param content the PI content string (everything after the PI name)
+	 * @param kind    the grammar reference kind to create
+	 * @param refs    output list for grammar references
+	 * @param names   output set for bloom-filter names
+	 */
+	private static void extractPIHref(IndexScanner scanner, String content,
+			GrammarReference.Kind kind, List<GrammarReference> refs, Set<String> names) {
 		int piOffset    = scanner.getOffset();
 		int piLine      = scanner.getLine();
 		int piStartChar = scanner.getStartChar();
 
+		// Find "href" keyword
 		int idx = content.indexOf("href");
 		if (idx < 0) return;
-		int pos = idx + 4; // past "href"
+		
+		// Skip whitespace after "href"
+		int pos = idx + 4;
 		while (pos < content.length() && Character.isWhitespace(content.charAt(pos))) pos++;
+		
+		// Expect '='
 		if (pos >= content.length() || content.charAt(pos) != '=') return;
-		pos++; // past '='
+		pos++;
+		
+		// Skip whitespace after '='
 		while (pos < content.length() && Character.isWhitespace(content.charAt(pos))) pos++;
 		if (pos >= content.length()) return;
-		char q = content.charAt(pos);
-		if (q != '"' && q != '\'') return;
+		
+		// Expect opening quote
+		char quote = content.charAt(pos);
+		if (quote != '"' && quote != '\'') return;
+		
+		// Extract value between quotes
 		int valStart = pos + 1;
-		int valEnd = content.indexOf(q, valStart);
+		int valEnd = content.indexOf(quote, valStart);
 		if (valEnd < 0) return;
 
 		String val = decode(content.substring(valStart, valEnd));
 		addFilePath(names, val);
+		int[] pos2 = adjustPIValuePosition(content, valStart, valEnd, piLine, piStartChar);
 		refs.add(new GrammarReference(
-				piOffset + valStart, piLine,
-				piStartChar + valStart, piStartChar + valEnd,
-				val, GrammarReference.Kind.XML_MODEL_HREF));
+				piOffset + valStart, pos2[0], pos2[1], pos2[2],
+				val, kind));
+	}
+
+	/**
+	 * Adjusts line/column positions for a value within PI content that may span
+	 * multiple lines. When {@code href} appears after a line break, {@code piLine}
+	 * and {@code piStartChar + valStart} would point to the wrong line.
+	 *
+	 * @return int[3]: { adjustedLine, adjustedStartChar, adjustedEndChar }
+	 */
+	private static int[] adjustPIValuePosition(String content, int valStart, int valEnd,
+			int piLine, int piStartChar) {
+		int lineBreaks = 0;
+		int lastNewline = -1;
+		for (int i = 0; i < valStart; i++) {
+			if (content.charAt(i) == '\n') {
+				lineBreaks++;
+				lastNewline = i;
+			}
+		}
+		if (lineBreaks == 0) {
+			return new int[]{piLine, piStartChar + valStart, piStartChar + valEnd};
+		}
+		int col = valStart - lastNewline - 1;
+		return new int[]{piLine + lineBreaks, col, col + (valEnd - valStart)};
 	}
 
 	// ---- Name helpers ----
 
+	/**
+	 * Adds a file path to the bloom filter, including both the full path and the
+	 * filename alone (for matching references that use relative paths).
+	 *
+	 * <p>Example: {@code "schemas/book.xsd"} adds both {@code "schemas/book.xsd"}
+	 * and {@code "book.xsd"} to enable matching {@code <import location="book.xsd"/>}.</p>
+	 *
+	 * @param names the bloom-filter name set
+	 * @param path  the file path (may use / or \ separators)
+	 */
 	private static void addFilePath(Set<String> names, String path) {
 		if (path == null || path.isEmpty()) return;
 		names.add(path);
+		// Extract filename for relative-path matching
 		int lastSlash = Math.max(path.lastIndexOf('/'), path.lastIndexOf('\\'));
 		if (lastSlash >= 0 && lastSlash < path.length() - 1) {
 			names.add(path.substring(lastSlash + 1));
 		}
 	}
 
+	/**
+	 * Adds a symbol name to the bloom filter, including both the qualified name
+	 * and the local part (for matching unqualified references).
+	 *
+	 * <p>Example: {@code "xs:string"} adds both {@code "xs:string"} and {@code "string"}
+	 * to enable matching {@code <element type="string"/>} when the default namespace
+	 * is {@code xs}.</p>
+	 *
+	 * @param names the bloom-filter name set
+	 * @param val   the symbol name (may be qualified with a namespace prefix)
+	 */
 	private static void addSymbolName(Set<String> names, String val) {
 		if (val.isEmpty()) return;
+		// Extract local name for unqualified matching
 		int colon = val.indexOf(':');
 		if (colon >= 0 && colon < val.length() - 1) {
 			names.add(val.substring(colon + 1));
@@ -355,6 +496,12 @@ final class IndexFileScanner {
 		names.add(val);
 	}
 
+	/**
+	 * Decodes XML entities in a string (e.g., {@code &lt;} → {@code <}).
+	 *
+	 * @param raw the raw string potentially containing XML entities
+	 * @return the decoded string
+	 */
 	private static String decode(String raw) {
 		return XMLReferenceCollector.decodeXmlEntities(raw, 0, raw.length());
 	}

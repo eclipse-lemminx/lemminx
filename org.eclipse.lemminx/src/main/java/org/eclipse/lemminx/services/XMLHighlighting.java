@@ -18,7 +18,9 @@ import static org.eclipse.lemminx.utils.XMLPositionUtility.getTagNameRange;
 
 import java.util.ArrayList;
 import java.util.Collections;
+import java.util.HashSet;
 import java.util.List;
+import java.util.Set;
 import java.util.concurrent.CancellationException;
 import java.util.logging.Level;
 import java.util.logging.Logger;
@@ -66,7 +68,8 @@ class XMLHighlighting {
 		List<DocumentHighlight> highlights = new ArrayList<>();
 		fillWithDefaultHighlights(node, position, offset, highlights, cancelChecker);
 		fillWithCustomHighlights(node, position, offset, highlights, cancelChecker);
-		return highlights;
+		// Deduplicate highlights
+		return deduplicateHighlights(highlights);
 	}
 
 	private static void fillWithDefaultHighlights(DOMNode node, Position position, int offset,
@@ -132,5 +135,19 @@ class XMLHighlighting {
 						+ highlightingParticipant.getClass().getName() + "'.", e);
 			}
 		}
+	}
+
+	private static List<DocumentHighlight> deduplicateHighlights(List<DocumentHighlight> highlights) {
+		Set<String> seen = new HashSet<>();
+		List<DocumentHighlight> result = new ArrayList<>();
+		for (DocumentHighlight hl : highlights) {
+			String key = hl.getRange().getStart().getLine() + ":" + hl.getRange().getStart().getCharacter() + ":"
+					+ hl.getRange().getEnd().getLine() + ":" + hl.getRange().getEnd().getCharacter() + ":"
+					+ hl.getKind();
+			if (seen.add(key)) {
+				result.add(hl);
+			}
+		}
+		return result;
 	}
 }

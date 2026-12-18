@@ -1,0 +1,12 @@
+[
+  {
+    "keyword": "namespace-node()",
+    "specUrl": "https://www.w3.org/TR/xpath-30/#id-sequencetype-syntax",
+    "description": "Matches namespace nodes.\n`$n instance of namespace-node()` returns `true` when `$n` is a namespace node."
+  },
+  {
+    "keyword": "function(*)",
+    "specUrl": "https://www.w3.org/TR/xpath-30/#id-function-test",
+    "description": "Matches any function item. Used to declare higher-order function parameters.\n`function(*)`"
+  }
+]

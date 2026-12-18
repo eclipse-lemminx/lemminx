@@ -32,10 +32,29 @@ public class URIUtils {
 	}
 
 	/**
+	 * Resolves a relative URI reference against a base URI by string manipulation,
+	 * preserving the URI prefix (including {@code file:///} triple-slash).
+	 *
+	 * <p>Java's {@link java.net.URI#resolve(String)} loses the empty authority of
+	 * {@code file:///} URIs, turning {@code file:///path/file.xml} into
+	 * {@code file:/path/file.xml}. This method avoids that by stripping the
+	 * filename component of {@code baseUri} and appending {@code relative}.</p>
+	 *
+	 * @param baseUri  the absolute base URI (e.g. {@code file:///workspace/order.xsl})
+	 * @param relative the relative reference (e.g. {@code order.xml})
+	 * @return the resolved absolute URI string, or {@code relative} if {@code baseUri}
+	 *         contains no {@code /}
+	 */
+	public static String resolve(String baseUri, String relative) {
+		int lastSlash = baseUri != null ? baseUri.lastIndexOf('/') : -1;
+		return lastSlash >= 0 ? baseUri.substring(0, lastSlash + 1) + relative : relative;
+	}
+
+	/**
 	 * Returns a well folder URI which ends with '/' according the URI specification
 	 * https://tools.ietf.org/html/rfc3986#section-6 which is used with Xerces
 	 * XMLEntityManager#expandSystemId
-	 * 
+	 *
 	 * @param uri
 	 * @return a well folder URI which ends with '/'
 	 */

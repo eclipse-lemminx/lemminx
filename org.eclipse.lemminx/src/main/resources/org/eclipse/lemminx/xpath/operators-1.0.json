@@ -1,0 +1,6 @@
+[
+  { "keyword": "or",  "params": ["condition"], "specUrl": "https://www.w3.org/TR/xpath-10/#NT-OrExpr",             "description": "Logical disjunction. Returns `true` if at least one operand is true.\n`expr1 or expr2`" },
+  { "keyword": "and", "params": ["condition"], "specUrl": "https://www.w3.org/TR/xpath-10/#NT-AndExpr",            "description": "Logical conjunction. Returns `true` if both operands are true.\n`expr1 and expr2`" },
+  { "keyword": "div", "params": ["divisor"],   "specUrl": "https://www.w3.org/TR/xpath-10/#NT-MultiplicativeExpr", "description": "Arithmetic division.\n`10 div 3` → `3.333...`" },
+  { "keyword": "mod", "params": ["divisor"],   "specUrl": "https://www.w3.org/TR/xpath-10/#NT-MultiplicativeExpr", "description": "Modulo (remainder of integer division).\n`10 mod 3` → `1`" }
+]
