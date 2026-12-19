@@ -1,0 +1,426 @@
+/*******************************************************************************
+* Copyright (c) 2026 IBM Corporation and others.
+* All rights reserved. This program and the accompanying materials
+* which accompanies this distribution, and is available at
+* http://www.eclipse.org/legal/epl-v20.html
+*
+* SPDX-License-Identifier: EPL-2.0
+*
+* Contributors:
+*     IBM Corporation - initial API and implementation
+*******************************************************************************/
+package org.eclipse.lemminx.xpath.services;
+
+import java.util.ArrayList;
+import java.util.Collections;
+import java.util.List;
+
+import org.eclipse.lemminx.dom.DOMAttr;
+import org.eclipse.lemminx.dom.DOMDocument;
+import org.eclipse.lemminx.dom.DOMRange;
+import org.eclipse.lemminx.services.extensions.completion.ICompletionRequest;
+import org.eclipse.lemminx.services.extensions.completion.ICompletionResponse;
+import org.eclipse.lemminx.utils.XMLPositionUtility;
+import org.eclipse.lemminx.xpath.IXPathContextProvider;
+import org.eclipse.lemminx.xpath.XPathAtomicType;
+import org.eclipse.lemminx.xpath.XPathAxis;
+import org.eclipse.lemminx.xpath.XPathContextManager;
+import org.eclipse.lemminx.xpath.XPathFunction;
+import org.eclipse.lemminx.xpath.XPathFunctionCatalog;
+import org.eclipse.lemminx.xpath.XPathKindTestEntry;
+import org.eclipse.lemminx.xpath.XPathOperator;
+import org.eclipse.lemminx.xpath.XPathVersion;
+import org.eclipse.lsp4j.CompletionItem;
+import org.eclipse.lsp4j.CompletionItemKind;
+import org.eclipse.lsp4j.InsertTextFormat;
+import org.eclipse.lsp4j.MarkupContent;
+import org.eclipse.lsp4j.MarkupKind;
+import org.eclipse.lsp4j.Range;
+import org.eclipse.lsp4j.TextEdit;
+import org.eclipse.lsp4j.jsonrpc.CancelChecker;
+import org.eclipse.lsp4j.jsonrpc.messages.Either;
+
+/**
+ * XPath completion feature: provides axes, functions, operators, kind tests,
+ * and atomic types for XPath expressions in XML attribute values.
+ *
+ * <p>Called from {@link XPathLanguageService} both via the LSP pipeline
+ * ({@link #doCompletion}) and directly from tests
+ * ({@link #collectCompletions}).</p>
+ */
+public class XPathCompletion {
+
+	private final XPathContextManager contextManager;
+
+	public XPathCompletion(XPathContextManager contextManager) {
+		this.contextManager = contextManager;
+	}
+
+	/** Called by the LSP pipeline via {@link XPathLanguageService#doCompletion}. */
+	public void doCompletion(ICompletionRequest request, ICompletionResponse response,
+			CancelChecker cancelChecker) {
+		DOMAttr attr = request.getCurrentAttribute();
+		if (contextManager.getProvider(attr) == null) {
+			return;
+		}
+		List<CompletionItem> items = collectCompletions(attr, request.getOffset(),
+				request.isCompletionSnippetsSupported());
+		items.forEach(response::addCompletionItem);
+	}
+
+	/**
+	 * Collects completion items for the given attribute and cursor position.
+	 * Returns an empty list if the attribute is not an XPath attribute.
+	 * Used directly by tests via {@link XPathLanguageService#doCompletion(DOMAttr, int, boolean)}.
+	 */
+	public List<CompletionItem> collectCompletions(DOMAttr attr, int offset, boolean snippets) {
+		IXPathContextProvider provider = contextManager.getProvider(attr);
+		if (provider == null) {
+			return Collections.emptyList();
+		}
+		XPathVersion version = provider.getXPathVersion(attr);
+		DOMDocument xmlDoc = attr.getOwnerElement() != null
+				? attr.getOwnerElement().getOwnerDocument() : null;
+		if (xmlDoc == null) {
+			return Collections.emptyList();
+		}
+
+		CharSequence docText = xmlDoc.getTextSequence();
+		int valueStart = getValueStart(attr);
+		int valueEnd = getValueEnd(attr, docText);
+
+		// Extend left to find word start
+		int wordStart = offset;
+		while (wordStart > valueStart && isXPathWordChar(docText.charAt(wordStart - 1))) {
+			wordStart--;
+		}
+		// Extend right to find word end — stops at XPath structural chars (/, [, ], (, ), @, space)
+		// Used only for field items so that "numb|er", "numb|er/foo", "numb|er[]" all replace correctly.
+		int wordEnd = offset;
+		while (wordEnd < valueEnd && isXPathWordChar(docText.charAt(wordEnd))) {
+			wordEnd++;
+		}
+
+		Range wordRange = XMLPositionUtility.createRange(wordStart, wordEnd, xmlDoc);
+		Range fieldRange = wordRange;
+
+		int prevNonWs = wordStart - 1;
+		while (prevNonWs >= valueStart && Character.isWhitespace(docText.charAt(prevNonWs))) {
+			prevNonWs--;
+		}
+		char trigger = prevNonWs >= valueStart ? docText.charAt(prevNonWs) : '\0';
+
+		List<CompletionItem> result = new ArrayList<>();
+		if (trigger == '@') {
+			String xpathPrefix = extractXPathPrefix(docText, valueStart, prevNonWs);
+			contextManager.collectAttributeNames(attr, xpathPrefix,
+					name -> {
+						// Exclude variable names ($foo) from attribute completions to avoid @$foo
+						if (!name.startsWith("$")) {
+							result.add(attrFieldItem(name, fieldRange));
+						}
+					});
+		} else if (trigger == '$') {
+			// Variable completion after an existing '$': include '$' in the replaced range so
+			// accepting $foo at select="$fo|" produces $foo, not $$foo.
+			Range dollarRange = XMLPositionUtility.createRange(prevNonWs, wordEnd, xmlDoc);
+			contextManager.collectElementNames(attr, "",
+					name -> {
+						if (name.startsWith("$")) {
+							result.add(fieldItem(name, dollarRange));
+						}
+					});
+		} else if (trigger == '/') {
+			String xpathPrefix = extractXPathPrefix(docText, valueStart, prevNonWs);
+			contextManager.collectElementNames(attr, xpathPrefix,
+					name -> result.add(fieldItem(name, fieldRange)));
+		} else if (trigger == ':' && !(prevNonWs > valueStart && docText.charAt(prevNonWs - 1) == ':')) {
+			// Single ':' — namespace prefix trigger (fn:, math:, xs:, array:, map:, …)
+			// Distinguished from '::' (axis separator) by checking the char before ':'
+			String nsPrefix = extractNsPrefix(docText, valueStart, prevNonWs);
+			int rangeStart = prevNonWs - nsPrefix.length();
+			// Use wordEnd (not offset) so accepting xs:string replaces any existing suffix
+			Range qualifiedRange = XMLPositionUtility.createRange(rangeStart, wordEnd, xmlDoc);
+			collectNamespacedCompletions(nsPrefix, snippets, version, qualifiedRange, result);
+		} else {
+			collectXPathKeywords(snippets, version, wordRange, result);
+			contextManager.collectElementNames(attr, "",
+					name -> result.add(fieldItem(name, fieldRange)));
+		}
+		return result;
+	}
+
+	// --- Core XPath keyword completions ---
+
+	private void collectXPathKeywords(boolean snippets, XPathVersion version,
+			Range replaceRange, List<CompletionItem> result) {
+		addAxisCompletions(snippets, version, replaceRange, result);
+		addFunctionCompletions(snippets, version, replaceRange, result);
+		addKindTestCompletions(snippets, version, replaceRange, result);
+		addAtomicTypeCompletions(version, replaceRange, result);
+		addAbbreviatedAxisCompletions(replaceRange, result);
+		addOperatorCompletions(snippets, version, replaceRange, result);
+	}
+
+	private static void addAxisCompletions(boolean snippets, XPathVersion version,
+			Range replaceRange, List<CompletionItem> result) {
+		for (XPathAxis axis : XPathFunctionCatalog.getInstance().getAxes(version)) {
+			String insertText = axis.toInsertText(snippets);
+			CompletionItem item = keywordItem(axis.getKeyword(), insertText, snippets, replaceRange);
+			item.setDocumentation(Either.forRight(new MarkupContent(MarkupKind.MARKDOWN, axis.toHoverMarkdown())));
+			result.add(item);
+		}
+	}
+
+	private static void addOperatorCompletions(boolean snippets, XPathVersion version,
+			Range replaceRange, List<CompletionItem> result) {
+		for (XPathOperator op : XPathFunctionCatalog.getInstance().getOperators(version)) {
+			String insertText = op.toInsertText(snippets);
+			CompletionItem item = operatorItem(op.getKeyword(), insertText, snippets, replaceRange);
+			item.setDocumentation(Either.forRight(new MarkupContent(MarkupKind.MARKDOWN, op.toHoverMarkdown())));
+			result.add(item);
+		}
+	}
+
+	private static void addAbbreviatedAxisCompletions(Range replaceRange, List<CompletionItem> result) {
+		result.add(operatorItem(".", ".", false, replaceRange));
+		result.add(operatorItem("..", "..", false, replaceRange));
+		result.add(operatorItem("@", "@", false, replaceRange));
+	}
+
+	private static void addFunctionCompletions(boolean snippets, XPathVersion version,
+			Range replaceRange, List<CompletionItem> result) {
+		// Use a LinkedHashMap to deduplicate overloaded names (e.g. error() appears in
+		// both 2.0 and 3.0 JSON files); last definition per name wins (highest version).
+		java.util.Map<String, XPathFunction> byName = new java.util.LinkedHashMap<>();
+		for (XPathFunction fn : XPathFunctionCatalog.getInstance().getFunctions(version)) {
+			byName.put(fn.getName(), fn);
+		}
+		for (XPathFunction fn : byName.values()) {
+			String name = fn.getName();
+			// Unqualified form: count(), math:pi(), etc.
+			result.add(functionItem(fn, name, snippets, replaceRange));
+			// Also add fn: qualified form for standard (non-namespaced) functions
+			if (!name.contains(":")) {
+				result.add(functionItem(fn, "fn:" + name, snippets, replaceRange));
+			}
+		}
+	}
+
+	private static CompletionItem functionItem(XPathFunction fn, String qualifiedName,
+			boolean snippets, Range replaceRange) {
+		String label = qualifiedName + "()";
+		String insertText = snippets ? qualifiedSnippet(fn, qualifiedName) : qualifiedPlainText(fn, qualifiedName);
+		CompletionItem item = new CompletionItem(label);
+		item.setKind(CompletionItemKind.Function);
+		item.setSortText("1_" + label);
+		item.setDetail(fn.toSignatureDetail());
+		item.setDocumentation(Either.forRight(new MarkupContent(MarkupKind.MARKDOWN, fn.toHoverMarkdown())));
+		item.setTextEdit(Either.forLeft(new TextEdit(replaceRange, insertText)));
+		item.setInsertTextFormat(snippets ? InsertTextFormat.Snippet : InsertTextFormat.PlainText);
+		return item;
+	}
+
+	/** Builds snippet text prefixed with the extra namespace portion of {@code qualifiedName}. */
+	private static String qualifiedSnippet(XPathFunction fn, String qualifiedName) {
+		String snippet = fn.toSnippet(); // based on fn.getName(), e.g. "count(${1:arg})"
+		String baseName = fn.getName();
+		if (qualifiedName.length() == baseName.length()) {
+			return snippet;
+		}
+		// prepend the extra prefix, e.g. "fn:" + "count(${1:arg})" = "fn:count(${1:arg})"
+		return qualifiedName.substring(0, qualifiedName.length() - baseName.length()) + snippet;
+	}
+
+	/** Builds plain-text insert text prefixed with the extra namespace portion of {@code qualifiedName}. */
+	private static String qualifiedPlainText(XPathFunction fn, String qualifiedName) {
+		String plain = fn.toPlainText();
+		String baseName = fn.getName();
+		if (qualifiedName.length() == baseName.length()) {
+			return plain;
+		}
+		return qualifiedName.substring(0, qualifiedName.length() - baseName.length()) + plain;
+	}
+
+	/**
+	 * Provides completions after a namespace prefix trigger, e.g. {@code fn:}, {@code math:},
+	 * {@code xs:}. The {@code qualifiedRange} covers the full typed prefix + local part so that
+	 * the entire {@code ns:localpart} region is replaced.
+	 */
+	private static void collectNamespacedCompletions(String nsPrefix, boolean snippets,
+			XPathVersion version, Range qualifiedRange, List<CompletionItem> result) {
+		XPathFunctionCatalog catalog = XPathFunctionCatalog.getInstance();
+
+		if ("xs".equals(nsPrefix)) {
+			for (XPathAtomicType type : catalog.getAtomicTypes(version)) {
+				// keyword = "xs:string"; filterText = "string" so user can type after ':'
+				CompletionItem item = new CompletionItem(type.getKeyword());
+				item.setKind(CompletionItemKind.TypeParameter);
+				item.setTextEdit(Either.forLeft(new TextEdit(qualifiedRange, type.getKeyword())));
+				item.setFilterText(type.getKeyword().substring("xs:".length()));
+				item.setInsertTextFormat(InsertTextFormat.PlainText);
+				item.setDocumentation(Either.forRight(new MarkupContent(MarkupKind.MARKDOWN, type.toHoverMarkdown())));
+				result.add(item);
+			}
+			return;
+		}
+
+		// fn: → standard (non-namespaced) functions;  math:/array:/map: → their own functions
+		String nameFilter = "fn".equals(nsPrefix) ? null : nsPrefix + ":";
+		for (XPathFunction fn : catalog.getFunctions(version)) {
+			String name = fn.getName();
+			boolean isNamespaced = name.contains(":");
+			if (nameFilter == null) {
+				if (isNamespaced) {
+					continue; // fn: prefix → skip math:, array:, map: functions
+				}
+			} else {
+				if (!name.startsWith(nameFilter)) {
+					continue;
+				}
+			}
+			String qualifiedName = (nameFilter == null) ? "fn:" + name : name;
+			String localName = isNamespaced ? name.substring(name.indexOf(':') + 1) : name;
+			String insertText = snippets ? qualifiedSnippet(fn, qualifiedName) : qualifiedPlainText(fn, qualifiedName);
+
+			CompletionItem item = new CompletionItem(qualifiedName + "()");
+			item.setKind(CompletionItemKind.Function);
+			item.setDetail(fn.toSignatureDetail());
+			item.setFilterText(localName); // filter by what user types after the colon
+			item.setDocumentation(Either.forRight(new MarkupContent(MarkupKind.MARKDOWN, fn.toHoverMarkdown())));
+			item.setTextEdit(Either.forLeft(new TextEdit(qualifiedRange, insertText)));
+			item.setInsertTextFormat(snippets ? InsertTextFormat.Snippet : InsertTextFormat.PlainText);
+			result.add(item);
+		}
+	}
+
+	/** Extracts the NCName prefix immediately before the {@code colonPos} position. */
+	private static String extractNsPrefix(CharSequence docText, int valueStart, int colonPos) {
+		int start = colonPos;
+		while (start > valueStart && isXPathWordChar(docText.charAt(start - 1))) {
+			start--;
+		}
+		if (start >= colonPos) {
+			return "";
+		}
+		return docText.subSequence(start, colonPos).toString();
+	}
+
+	private static void addKindTestCompletions(boolean snippets, XPathVersion version,
+			Range replaceRange, List<CompletionItem> result) {
+		for (XPathKindTestEntry kt : XPathFunctionCatalog.getInstance().getKindTests(version)) {
+			String insertText = kt.toInsertText(snippets);
+			CompletionItem item = keywordItem(kt.getKeyword(), insertText, snippets, replaceRange);
+			item.setDocumentation(Either.forRight(new MarkupContent(MarkupKind.MARKDOWN, kt.toHoverMarkdown())));
+			result.add(item);
+		}
+	}
+
+	private static void addAtomicTypeCompletions(XPathVersion version, Range replaceRange,
+			List<CompletionItem> result) {
+		for (XPathAtomicType type : XPathFunctionCatalog.getInstance().getAtomicTypes(version)) {
+			CompletionItem item = new CompletionItem(type.getKeyword());
+			item.setKind(CompletionItemKind.TypeParameter);
+			item.setTextEdit(Either.forLeft(new TextEdit(replaceRange, type.getKeyword())));
+			item.setInsertTextFormat(InsertTextFormat.PlainText);
+			item.setDocumentation(Either.forRight(new MarkupContent(MarkupKind.MARKDOWN, type.toHoverMarkdown())));
+			result.add(item);
+		}
+	}
+
+	// --- Helpers ---
+
+	private static String extractXPathPrefix(CharSequence docText, int valueStart, int triggerPos) {
+		if (triggerPos <= valueStart) {
+			return "";
+		}
+		int start = triggerPos;
+		int depth = 0;
+		while (start > valueStart) {
+			char ch = docText.charAt(start - 1);
+			if (ch == ']') {
+				depth++;
+				start--;
+			} else if (ch == '[') {
+				if (depth > 0) {
+					depth--;
+					start--;
+				} else {
+					break;
+				}
+			} else if (depth > 0) {
+				start--;
+			} else if (Character.isLetterOrDigit(ch) || ch == '_' || ch == '-' || ch == '/') {
+				start--;
+			} else {
+				break;
+			}
+		}
+		return docText.subSequence(start, triggerPos).toString().trim();
+	}
+
+	private static int getValueStart(DOMAttr attr) {
+		DOMRange r = attr.getNodeAttrValue();
+		return r != null ? r.getStart() + 1 : 0;
+	}
+
+	/** Returns the exclusive end of the attribute value content. Subtracts 1 only when the
+	 *  last character is a closing quote, so unclosed values retain their last content character. */
+	private static int getValueEnd(DOMAttr attr, CharSequence docText) {
+		DOMRange r = attr.getNodeAttrValue();
+		if (r == null) {
+			return 0;
+		}
+		int rawEnd = r.getEnd();
+		if (rawEnd > 0 && rawEnd <= docText.length()) {
+			char last = docText.charAt(rawEnd - 1);
+			if (last == '"' || last == '\'') {
+				return rawEnd - 1;
+			}
+		}
+		return rawEnd;
+	}
+
+	private static boolean isXPathWordChar(char ch) {
+		return Character.isLetterOrDigit(ch) || ch == '-' || ch == '_';
+	}
+
+	private static CompletionItem fieldItem(String name, Range replaceRange) {
+		CompletionItem item = new CompletionItem(name);
+		item.setKind(CompletionItemKind.Field);
+		item.setSortText("0_" + name);
+		item.setTextEdit(Either.forLeft(new TextEdit(replaceRange, name)));
+		item.setInsertTextFormat(InsertTextFormat.PlainText);
+		return item;
+	}
+
+	private static CompletionItem attrFieldItem(String name, Range replaceRange) {
+		CompletionItem item = new CompletionItem("@" + name);
+		item.setKind(CompletionItemKind.Field);
+		item.setFilterText(name);
+		item.setSortText("0_" + name);
+		item.setTextEdit(Either.forLeft(new TextEdit(replaceRange, name)));
+		item.setInsertTextFormat(InsertTextFormat.PlainText);
+		return item;
+	}
+
+	private static CompletionItem keywordItem(String label, String insertText, boolean snippets,
+			Range replaceRange) {
+		CompletionItem item = new CompletionItem(label);
+		item.setKind(CompletionItemKind.Keyword);
+		item.setSortText("2_" + label);
+		item.setTextEdit(Either.forLeft(new TextEdit(replaceRange, insertText)));
+		item.setInsertTextFormat(snippets ? InsertTextFormat.Snippet : InsertTextFormat.PlainText);
+		return item;
+	}
+
+	private static CompletionItem operatorItem(String label, String insertText, boolean snippets,
+			Range replaceRange) {
+		CompletionItem item = new CompletionItem(label);
+		item.setKind(CompletionItemKind.Operator);
+		item.setSortText("3_" + label);
+		item.setTextEdit(Either.forLeft(new TextEdit(replaceRange, insertText)));
+		item.setInsertTextFormat(snippets ? InsertTextFormat.Snippet : InsertTextFormat.PlainText);
+		return item;
+	}
+}

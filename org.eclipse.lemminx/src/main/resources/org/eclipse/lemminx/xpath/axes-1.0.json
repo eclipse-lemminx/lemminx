@@ -1,0 +1,80 @@
+[
+  {
+    "keyword": "child::",
+    "defaultTest": "node()",
+    "specUrl": "https://www.w3.org/TR/xpath-10/#axes",
+    "description": "Selects all child nodes of the context node.\n`child::element-name` or `child::node()`"
+  },
+  {
+    "keyword": "parent::",
+    "defaultTest": "node()",
+    "specUrl": "https://www.w3.org/TR/xpath-10/#axes",
+    "description": "Selects the parent of the context node.\n`parent::node()` or the abbreviation `..`"
+  },
+  {
+    "keyword": "self::",
+    "defaultTest": "node()",
+    "specUrl": "https://www.w3.org/TR/xpath-10/#axes",
+    "description": "Selects the context node itself.\n`self::node()` or the abbreviation `.`"
+  },
+  {
+    "keyword": "attribute::",
+    "defaultTest": "*",
+    "specUrl": "https://www.w3.org/TR/xpath-10/#axes",
+    "description": "Selects all attributes of the context node.\n`attribute::name` or the abbreviation `@name`"
+  },
+  {
+    "keyword": "ancestor::",
+    "defaultTest": "node()",
+    "specUrl": "https://www.w3.org/TR/xpath-10/#axes",
+    "description": "Selects all ancestors (parent, grandparent, …) of the context node up to and including the root."
+  },
+  {
+    "keyword": "ancestor-or-self::",
+    "defaultTest": "node()",
+    "specUrl": "https://www.w3.org/TR/xpath-10/#axes",
+    "description": "Selects the context node and all its ancestors."
+  },
+  {
+    "keyword": "descendant::",
+    "defaultTest": "node()",
+    "specUrl": "https://www.w3.org/TR/xpath-10/#axes",
+    "description": "Selects all descendants (children, grandchildren, …) of the context node."
+  },
+  {
+    "keyword": "descendant-or-self::",
+    "defaultTest": "node()",
+    "specUrl": "https://www.w3.org/TR/xpath-10/#axes",
+    "description": "Selects the context node and all its descendants. The `//` abbreviation uses this axis."
+  },
+  {
+    "keyword": "following::",
+    "defaultTest": "node()",
+    "specUrl": "https://www.w3.org/TR/xpath-10/#axes",
+    "description": "Selects all nodes that come after the context node in document order, excluding descendants, attributes, and namespace nodes."
+  },
+  {
+    "keyword": "following-sibling::",
+    "defaultTest": "node()",
+    "specUrl": "https://www.w3.org/TR/xpath-10/#axes",
+    "description": "Selects all siblings that follow the context node in document order."
+  },
+  {
+    "keyword": "preceding::",
+    "defaultTest": "node()",
+    "specUrl": "https://www.w3.org/TR/xpath-10/#axes",
+    "description": "Selects all nodes that come before the context node in document order, excluding ancestors, attributes, and namespace nodes."
+  },
+  {
+    "keyword": "preceding-sibling::",
+    "defaultTest": "node()",
+    "specUrl": "https://www.w3.org/TR/xpath-10/#axes",
+    "description": "Selects all siblings that precede the context node in document order."
+  },
+  {
+    "keyword": "namespace::",
+    "defaultTest": "*",
+    "specUrl": "https://www.w3.org/TR/xpath-10/#axes",
+    "description": "Selects all namespace nodes of the context node."
+  }
+]

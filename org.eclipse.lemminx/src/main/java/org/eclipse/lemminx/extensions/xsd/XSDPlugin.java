@@ -16,6 +16,8 @@ import org.eclipse.lemminx.dom.DOMDocument;
 import org.eclipse.lemminx.extensions.contentmodel.model.ContentModelManager;
 import org.eclipse.lemminx.extensions.contentmodel.model.ContentModelProvider;
 import org.eclipse.lemminx.extensions.xsd.contentmodel.CMXSDContentModelProvider;
+import org.eclipse.lemminx.extensions.xsd.xpath.XSDXPathContextProvider;
+import org.eclipse.lemminx.xpath.XPathContextManager;
 import org.eclipse.lemminx.extensions.xsd.participants.XSDCodeLensParticipant;
 import org.eclipse.lemminx.extensions.xsd.participants.XSDCompletionParticipant;
 import org.eclipse.lemminx.extensions.xsd.participants.XSDDefinitionParticipant;
@@ -104,6 +106,8 @@ public class XSDPlugin implements IXMLExtension {
 		typeHierarchyParticipant = new XSDTypeHierarchyParticipant(registry);
 		registry.registerTypeHierarchyParticipant(typeHierarchyParticipant);
 		registry.registerDocumentLinkParticipant(documentLinkParticipant);
+		// Register XPath context provider so xs:assert/@test gets element/attr name completions
+		XPathContextManager.getOrCreate(registry).registerProvider(new XSDXPathContextProvider());
 	}
 
 	@Override

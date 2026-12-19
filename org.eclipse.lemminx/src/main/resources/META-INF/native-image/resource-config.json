@@ -47,6 +47,9 @@
 		},
 		{
 			"pattern": "org/eclipse/lemminx/services/snippets/[^/]+\\.json$"
+		},
+		{
+			"pattern": "org/eclipse/lemminx/xpath/[^/]+\\.json$"
 		}
 	],
 	"bundles": [
