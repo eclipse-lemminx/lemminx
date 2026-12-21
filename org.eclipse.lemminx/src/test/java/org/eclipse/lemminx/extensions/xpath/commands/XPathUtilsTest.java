@@ -78,6 +78,14 @@ public class XPathUtilsTest {
 	}
 
 	@Test
+	public void valuesWithLineBreak() {
+		String xml = "<library>\r\n" + //
+				"	<book title=\"Harry\r\nPotter\" id=\"harry\">Har|ry</book>\r\n" + //
+				"</library>";
+		assertXPath(xml, XPathKind.VALUES, "/library/book[@id='harry']");
+	}
+
+	@Test
 	public void genericWithPrefix() {
 		String xml = "<lib:library xmlns:lib=\"http://example.com/library\">\r\n" + //
 				"	<lib:book>Mati|lda</lib:book>\r\n" + //

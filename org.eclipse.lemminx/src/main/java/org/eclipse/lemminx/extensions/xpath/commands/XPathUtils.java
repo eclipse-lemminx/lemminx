@@ -12,6 +12,7 @@
 package org.eclipse.lemminx.extensions.xpath.commands;
 
 import static org.apache.commons.lang3.StringEscapeUtils.unescapeXml;
+import static org.apache.commons.lang3.StringUtils.containsAny;
 
 import java.util.Objects;
 
@@ -132,7 +133,8 @@ public class XPathUtils {
 			for (DOMAttr attr : element.getAttributeNodes()) {
 				// - title="Tom &amp; Jerry" --> Tom & Jerry
 				String value = unescapeXml(attr.getValue());
-				if (isNamespaceDeclaration(attr) || value == null || (value.contains("'") && value.contains("\""))) {
+				if (isNamespaceDeclaration(attr) || value == null || containsAny(attr.getValue(), "\r\n\t")
+						|| (value.contains("'") && value.contains("\""))) {
 					continue;
 				}
 				// - <book id="matilda" /> --> book[@id='matilda']
