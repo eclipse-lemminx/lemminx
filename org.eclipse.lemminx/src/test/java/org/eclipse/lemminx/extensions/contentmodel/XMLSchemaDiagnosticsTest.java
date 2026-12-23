@@ -160,6 +160,28 @@ public class XMLSchemaDiagnosticsTest extends AbstractCacheBasedTest {
 	}
 
 	@Test
+	public void cvc_complex_type_4_ns() throws Exception {
+		String xml = "<t:item xmlns:t=\"urn:test\" xmlns:xsi=\"http://www.w3.org/2001/XMLSchema-instance\"\r\n" + //
+				"	xsi:schemaLocation=\"urn:test src/test/resources/xsd/required-qualified-attr.xsd\" />";
+		Diagnostic d = d(0, 1, 0, 7, XMLSchemaErrorCode.cvc_complex_type_4_ns,
+				"Attribute 'id' of namespace 'urn:test' is missing from element 't:item'.\n\nCode:");
+		testDiagnosticsFor(xml, d);
+		// Without snippet support
+		testCodeActionsFor(xml, d, ca(d, te(1, 81, 1, 81, " t:id=\"\"")));
+		// With snippet support
+		testCodeActionsFor(xml, d, createSnippetEditSettings(),
+				caSnippet(d, sne(1, 81, 1, 81, " t:id=\"$1\"")));
+
+		// No quick fix without a prefix for the namespace of the attribute
+		xml = "<item xmlns=\"urn:test\" xmlns:xsi=\"http://www.w3.org/2001/XMLSchema-instance\"\r\n" + //
+				"	xsi:schemaLocation=\"urn:test src/test/resources/xsd/required-qualified-attr.xsd\" />";
+		d = d(0, 1, 0, 5, XMLSchemaErrorCode.cvc_complex_type_4_ns,
+				"Attribute 'id' of namespace 'urn:test' is missing from element 'item'.\n\nCode:");
+		testDiagnosticsFor(xml, d);
+		testCodeActionsFor(xml, d);
+	}
+
+	@Test
 	public void cvc_complex_type_2_4_a() throws Exception {
 		String xml = "<project xmlns=\"http://maven.apache.org/POM/4.0.0\"\r\n" + //
 				"	xmlns:xsi=\"http://www.w3.org/2001/XMLSchema-instance\"\r\n" + //

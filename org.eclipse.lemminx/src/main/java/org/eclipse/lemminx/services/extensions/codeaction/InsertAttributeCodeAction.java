@@ -27,6 +27,7 @@ import org.eclipse.lemminx.extensions.contentmodel.model.CMAttributeDeclaration;
 import org.eclipse.lemminx.extensions.contentmodel.model.CMDocument;
 import org.eclipse.lemminx.extensions.contentmodel.model.CMElementDeclaration;
 import org.eclipse.lemminx.extensions.contentmodel.model.ContentModelManager;
+import org.eclipse.lemminx.utils.StringUtils;
 import org.eclipse.lsp4j.CodeAction;
 import org.eclipse.lsp4j.Diagnostic;
 import org.eclipse.lsp4j.Position;
@@ -220,7 +221,7 @@ public class InsertAttributeCodeAction implements ICodeActionParticipant {
 			if (elementDeclaration != null) {
 				List<CMAttributeDeclaration> requiredAttributes = elementDeclaration.getAttributes().stream()
 						.filter(CMAttributeDeclaration::isRequired)
-						.filter(cmAttr -> !element.hasAttribute(cmAttr.getLocalName()))
+						.filter(cmAttr -> canInsert(element, cmAttr))
 						.collect(Collectors.toList());
 				if (!requiredAttributes.isEmpty()) {
 					return requiredAttributes;
@@ -228,6 +229,16 @@ public class InsertAttributeCodeAction implements ICodeActionParticipant {
 			}
 		}
 		return Collections.emptyList();
+	}
+
+	private static boolean canInsert(DOMElement element, CMAttributeDeclaration cmAttr) {
+		String namespace = cmAttr.getNamespace();
+		if (StringUtils.isEmpty(namespace)) {
+			return !element.hasAttribute(cmAttr.getLocalName());
+		}
+		// a qualified attribute can't be written without a prefix
+		String prefix = element.getPrefix(namespace);
+		return prefix != null && !element.hasAttribute(cmAttr.getName(prefix));
 	}
 
 	private static boolean codeActionAlreadyExists(List<CodeAction> codeActions, Diagnostic diagnostic) {

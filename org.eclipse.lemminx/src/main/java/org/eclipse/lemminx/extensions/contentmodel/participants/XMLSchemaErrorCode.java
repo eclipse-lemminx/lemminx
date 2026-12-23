@@ -85,6 +85,7 @@ public enum XMLSchemaErrorCode implements IXMLErrorCode {
 	cvc_complex_type_3_2_1("cvc-complex-type.3.2.1"), //
 	cvc_complex_type_3_2_2("cvc-complex-type.3.2.2"), //
 	cvc_complex_type_4("cvc-complex-type.4"), //
+	cvc_complex_type_4_ns("cvc-complex-type.4_ns"), //
 	cvc_complex_type_5_1("cvc-complex-type.5.1"), //
 	cvc_complex_type_5_2("cvc-complex-type.5.2"), //
 
@@ -253,6 +254,7 @@ public enum XMLSchemaErrorCode implements IXMLErrorCode {
 			case cvc_complex_type_2_4_i:
 			case cvc_complex_type_2_4_j:
 			case cvc_complex_type_4:
+			case cvc_complex_type_4_ns:
 			case cvc_elt_1_a:
 			case cvc_elt_1_b:
 			case cvc_elt_2:
@@ -545,7 +547,9 @@ public enum XMLSchemaErrorCode implements IXMLErrorCode {
 		ICodeActionParticipant removeAttributeCodeAction = new RemoveAttributeCodeAction();
 		codeActions.put(cvc_complex_type_5_1.getCode(), removeAttributeCodeAction);
 		codeActions.put(cvc_complex_type_5_2.getCode(), removeAttributeCodeAction);
-		codeActions.put(cvc_complex_type_4.getCode(), new cvc_complex_type_4CodeAction());
+		ICodeActionParticipant requiredAttributesCodeAction = new cvc_complex_type_4CodeAction();
+		codeActions.put(cvc_complex_type_4.getCode(), requiredAttributesCodeAction);
+		codeActions.put(cvc_complex_type_4_ns.getCode(), requiredAttributesCodeAction);
 		codeActions.put(cvc_elt_1_a.getCode(), new cvc_elt_1_aCodeAction());
 		codeActions.put(cvc_type_3_1_1.getCode(), new cvc_type_3_1_1CodeAction());
 		ICodeActionParticipant replaceAttributeValueCodeAction = new ReplaceAttributeValueCodeAction();
