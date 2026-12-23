@@ -93,6 +93,7 @@ public enum XMLSchemaErrorCode implements IXMLErrorCode {
 	cvc_datatype_valid_1_2_1("cvc-datatype-valid.1.2.1"), //
 	cvc_datatype_valid_1_2_2("cvc-datatype-valid.1.2.2"), //
 	cvc_datatype_valid_1_2_3("cvc-datatype-valid.1.2.3"), //
+	cvc_datatype_valid_1_2_4("cvc-datatype-valid.1.2.4"), //
 
 	// ---------- cvc-elt ----------
 
@@ -382,6 +383,7 @@ public enum XMLSchemaErrorCode implements IXMLErrorCode {
 			case cvc_datatype_valid_1_2_1:
 			case cvc_datatype_valid_1_2_2:
 			case cvc_datatype_valid_1_2_3:
+			case cvc_datatype_valid_1_2_4:
 			case cvc_enumeration_valid:
 			case cvc_fractionDigits_valid:
 			case cvc_length_valid:
