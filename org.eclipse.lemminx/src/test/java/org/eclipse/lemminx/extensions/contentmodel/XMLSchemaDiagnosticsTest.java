@@ -653,15 +653,17 @@ public class XMLSchemaDiagnosticsTest extends AbstractCacheBasedTest {
 				"	xsi:noNamespaceSchemaLocation=\"src/test/resources/xsd/qname.xsd\"\r\n" + //
 				"	main=\"a:x\">\r\n" + // <- error
 				"	<ref>b:y</ref>\r\n" + // <- error
-				"	<any note=\"c:z\" xsi:type=\"c:z\" />\r\n" + // <- error on xsi:type only
+				// error on the type attribute of XMLSchema-instance only
+				"	<any note=\"c:z\" type=\"c:z\" xmlns:i=\"http://www.w3.org/2001/XMLSchema-instance\" i:type=\"c:z\" />\r\n"
+				+ //
 				"</refs>";
 		testDiagnosticsFor(xml, d(2, 6, 2, 11, XMLSchemaErrorCode.UndeclaredPrefix),
 				d(2, 6, 2, 11, XMLSchemaErrorCode.cvc_attribute_3),
 				d(3, 6, 3, 9, XMLSchemaErrorCode.UndeclaredPrefix),
 				d(3, 6, 3, 9, XMLSchemaErrorCode.cvc_type_3_1_3),
-				d(4, 26, 4, 31, XMLSchemaErrorCode.UndeclaredPrefix),
-				d(4, 26, 4, 31, XMLSchemaErrorCode.cvc_elt_4_1),
-				d(4, 26, 4, 31, XMLSchemaErrorCode.cvc_attribute_3));
+				d(4, 87, 4, 92, XMLSchemaErrorCode.UndeclaredPrefix),
+				d(4, 87, 4, 92, XMLSchemaErrorCode.cvc_elt_4_1),
+				d(4, 87, 4, 92, XMLSchemaErrorCode.cvc_attribute_3));
 	}
 
 	@Test

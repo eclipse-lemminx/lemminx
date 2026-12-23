@@ -582,9 +582,17 @@ public enum XMLSchemaErrorCode implements IXMLErrorCode {
 	}
 
 	private static Range selectXsiTypeValue(int offset, DOMDocument document) {
-		String xsiPrefix = document.getDocumentElement().getPrefix("http://www.w3.org/2001/XMLSchema-instance");
-		String attrName = (xsiPrefix != null && !xsiPrefix.isEmpty()) ? xsiPrefix + ":type" : "type";
-		return XMLPositionUtility.selectAttributeValueAt(attrName, offset, document);
+		DOMNode element = document.findNodeAt(offset);
+		if (element != null && element.hasAttributes()) {
+			for (DOMAttr attr : element.attributes()) {
+				// the default namespace is not the one of the attributes without prefix
+				if ("type".equals(attr.getLocalName()) && attr.getPrefix() != null
+						&& "http://www.w3.org/2001/XMLSchema-instance".equals(attr.getNamespaceURI())) {
+					return XMLPositionUtility.selectAttributeValue(attr, false);
+				}
+			}
+		}
+		return null;
 	}
 
 	private static boolean tellsValueOwner(Object[] arguments) {
