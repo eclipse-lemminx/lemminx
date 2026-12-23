@@ -264,9 +264,18 @@ public enum XMLSchemaErrorCode implements IXMLErrorCode {
 			case cvc_type_2:
 			case cvc_type_3_1_2:
 			case src_element_3:
-			case UndeclaredPrefix:
 			case cos_element_consistent_4_a:
 				return XMLPositionUtility.selectStartTagName(offset, document);
+
+			case UndeclaredPrefix: {
+				Range told = selectValueToldByParser(arguments, offset, document);
+				if (told != null) {
+					return told;
+				}
+				// the parser doesn't tell the owner of the xsi:type values
+				Range range = selectXsiTypeValue(offset, document);
+				return range != null ? range : XMLPositionUtility.selectStartTagName(offset, document);
+			}
 
 			case cvc_assertion:
 			case cvc_assertion_failure_mesg: {
@@ -304,12 +313,8 @@ public enum XMLSchemaErrorCode implements IXMLErrorCode {
 
 			case cvc_elt_4_1:
 			case cvc_elt_4_2:
-			case cvc_elt_4_3: {
-				String xsiPrefix = document.getDocumentElement()
-						.getPrefix("http://www.w3.org/2001/XMLSchema-instance");
-				String attrName = (xsiPrefix != null && !xsiPrefix.isEmpty()) ? xsiPrefix + ":type" : "type";
-				return XMLPositionUtility.selectAttributeValueAt(attrName, offset, document);
-			}
+			case cvc_elt_4_3:
+				return selectXsiTypeValue(offset, document);
 
 			// ---------- Select xsi:nil attribute ----------
 
@@ -574,6 +579,12 @@ public enum XMLSchemaErrorCode implements IXMLErrorCode {
 		}
 		Range range = selectAttributeValueToldByParser(arguments, offset, document);
 		return range != null ? range : selectElementValue(offset, document);
+	}
+
+	private static Range selectXsiTypeValue(int offset, DOMDocument document) {
+		String xsiPrefix = document.getDocumentElement().getPrefix("http://www.w3.org/2001/XMLSchema-instance");
+		String attrName = (xsiPrefix != null && !xsiPrefix.isEmpty()) ? xsiPrefix + ":type" : "type";
+		return XMLPositionUtility.selectAttributeValueAt(attrName, offset, document);
 	}
 
 	private static boolean tellsValueOwner(Object[] arguments) {
