@@ -1,0 +1,18 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<xs:schema xmlns:xs="http://www.w3.org/2001/XMLSchema"
+	xmlns:vc="http://www.w3.org/2007/XMLSchema-versioning" vc:minVersion="1.1">
+	<xs:group name="contact">
+		<xs:all>
+			<xs:element name="phone" type="xs:string" />
+			<xs:element name="email" type="xs:string" />
+		</xs:all>
+	</xs:group>
+	<xs:element name="person">
+		<xs:complexType>
+			<xs:all>
+				<xs:element name="name" type="xs:string" />
+				<xs:group ref="contact" />
+			</xs:all>
+		</xs:complexType>
+	</xs:element>
+</xs:schema>

@@ -24,6 +24,7 @@ import org.apache.xerces.xni.XNIException;
 import org.apache.xerces.xni.parser.XMLComponentManager;
 import org.apache.xerces.xni.parser.XMLConfigurationException;
 import org.eclipse.lemminx.extensions.xerces.xmlmodel.XMLModelValidator;
+import org.eclipse.lemminx.extensions.xsd.utils.XSDProcessingOptions;
 import org.eclipse.lemminx.utils.StringUtils;
 import org.xml.sax.XMLReader;
 
@@ -61,6 +62,15 @@ public class XMLModelSchemaValidator extends XMLSchemaValidator implements XMLMo
 			}
 		} catch (XMLConfigurationException e) {
 			errorReporter = null;
+		}
+		// reset() doesn't read some options from the configuration
+		try {
+			Object xsdOptions = componentManager.getProperty(XSDProcessingOptions.PROPERTY);
+			if (xsdOptions instanceof XSDProcessingOptions) {
+				((XSDProcessingOptions) xsdOptions).applyTo(this);
+			}
+		} catch (XMLConfigurationException e) {
+			// The configuration doesn't define the options: keep the default ones
 		}
 	}
 

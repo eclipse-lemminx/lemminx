@@ -617,6 +617,25 @@ public class XMLSchemaDiagnosticsTest extends AbstractCacheBasedTest {
 	}
 
 	@Test
+	public void cvc_type_3_1_3WithSameValueInStartTag() throws Exception {
+		// The namespace declaration has the same value
+		String xml = "<?xml version=\"1.0\" encoding=\"UTF-8\"?>\r\n" + //
+				"<invoice xmlns:xsi=\"http://www.w3.org/2001/XMLSchema-instance\"\r\n" + //
+				" xsi:noNamespaceSchemaLocation=\"src/test/resources/xsd/invoice.xsd\">\r\n" + //
+				"  <date xmlns:n=\"2017-11-30_INVALID\">2017-11-30_INVALID</date>\r\n" + // <- error
+				"  <number>0</number>\r\n" + //
+				"  <products>\r\n" + //
+				"  	<product price=\"1\" description=\"\"/>\r\n" + //
+				"  </products>\r\n" + //
+				"  <payments>\r\n" + //
+				"  	<payment amount=\"1\" method=\"credit\"/>\r\n" + //
+				"  </payments>\r\n" + //
+				"</invoice>";
+		testDiagnosticsFor(xml, d(3, 37, 3, 55, XMLSchemaErrorCode.cvc_datatype_valid_1_2_1),
+				d(3, 37, 3, 55, XMLSchemaErrorCode.cvc_type_3_1_3));
+	}
+
+	@Test
 	public void cvc_enumeration_validOnAttribute() throws Exception {
 		String xml = "<?xml version=\"1.0\" encoding=\"UTF-8\"?>\r\n"
 				+ "<invoice xmlns:xsi=\"http://www.w3.org/2001/XMLSchema-instance\"\r\n"
@@ -719,9 +738,10 @@ public class XMLSchemaDiagnosticsTest extends AbstractCacheBasedTest {
 				+ "    xsi:noNamespaceSchemaLocation=\"src/test/resources/xsd/integerElement.xsd\">\r\n" + "\r\n"
 				+ "    <b></b>\r\n" + "\r\n" + "</a>";
 
-		testDiagnosticsFor(xml, d(0, 1, 0, 2, XMLSchemaErrorCode.cvc_type_3_1_2),
-				d(3, 4, 3, 11, XMLSchemaErrorCode.cvc_datatype_valid_1_2_1),
-				d(3, 4, 3, 11, XMLSchemaErrorCode.cvc_type_3_1_3));
+		// Since XERCESJ-1746 an element of simple type with children only gets
+		// cvc-type.3.1.2: its value is no longer validated, so there are no
+		// cvc-datatype-valid.1.2.1 and cvc-type.3.1.3 errors on the children
+		testDiagnosticsFor(xml, d(0, 1, 0, 2, XMLSchemaErrorCode.cvc_type_3_1_2));
 	}
 
 	@Test
@@ -730,9 +750,10 @@ public class XMLSchemaDiagnosticsTest extends AbstractCacheBasedTest {
 				+ "    xsi:noNamespaceSchemaLocation=\"src/test/resources/xsd/integerElement.xsd\">\r\n" + "\r\n"
 				+ "    <b></b>\r\n" + "    <c></c>\r\n" + "\r\n" + "</a>";
 
-		testDiagnosticsFor(xml, d(0, 1, 0, 2, XMLSchemaErrorCode.cvc_type_3_1_2),
-				d(3, 4, 3, 11, XMLSchemaErrorCode.cvc_datatype_valid_1_2_1),
-				d(3, 4, 3, 11, XMLSchemaErrorCode.cvc_type_3_1_3));
+		// Since XERCESJ-1746 an element of simple type with children only gets
+		// cvc-type.3.1.2: its value is no longer validated, so there are no
+		// cvc-datatype-valid.1.2.1 and cvc-type.3.1.3 errors on the children
+		testDiagnosticsFor(xml, d(0, 1, 0, 2, XMLSchemaErrorCode.cvc_type_3_1_2));
 	}
 
 	@Test
@@ -917,10 +938,11 @@ public class XMLSchemaDiagnosticsTest extends AbstractCacheBasedTest {
 				"  	<payment amount=\"1\" method=\"credit\"/>\r\n" + //
 				"  </payments>\r\n" + //
 				"</invoice>";
+		// Since XERCESJ-1746 an element of simple type with children only gets
+		// cvc-type.3.1.2: its value is no longer validated, so there are no
+		// cvc-datatype-valid.1.2.1 and cvc-type.3.1.3 errors on the children
 		testDiagnosticsFor(xml, //
-				d(4, 3, 4, 9, XMLSchemaErrorCode.cvc_type_3_1_2),
-				d(4, 10, 4, 17, XMLSchemaErrorCode.cvc_datatype_valid_1_2_1),
-				d(4, 10, 4, 17, XMLSchemaErrorCode.cvc_type_3_1_3));
+				d(4, 3, 4, 9, XMLSchemaErrorCode.cvc_type_3_1_2));
 	}
 
 	@Test
@@ -1564,22 +1586,21 @@ public class XMLSchemaDiagnosticsTest extends AbstractCacheBasedTest {
 		String xsdFileURI = getGrammarFileURI("foo-ns-invalid-syntax.xsd");
 		diagnostic.getRelatedInformation().add(new DiagnosticRelatedInformation(l(xsdFileURI, r(1, 1, 4, 29)), ""));
 
-		Diagnostic diagnosticBasedOnXSD1 = new Diagnostic(r(1, 8, 1, 20),
-				"TargetNamespace.1: Expecting namespace 'http://foo', but the target namespace of the schema document is 'xs:element name=\"foo\">'.",
-				DiagnosticSeverity.Error, "xml", XMLSchemaErrorCode.TargetNamespace_1.getCode());
-
-		Diagnostic diagnosticBasedOnXSD2 = new Diagnostic(r(0, 1, 0, 4),
+		// Recovering from the syntax error duplicates targetNamespace: Xerces 2.12.2
+		// read the last, bogus, value and reported TargetNamespace.1, while
+		// xmlschema11-parser reads the first one, 'http://foo', which matches
+		Diagnostic diagnosticBasedOnXSD = new Diagnostic(r(0, 1, 0, 4),
 				"cvc-elt.1.a: Cannot find the declaration of element 'foo'.", DiagnosticSeverity.Error, "xml",
 				XMLSchemaErrorCode.cvc_elt_1_a.getCode());
 
 		XMLLanguageService xmlLanguageService = new XMLLanguageService();
 		// First validation
 		testDiagnosticsFor(xmlLanguageService, xml, null, null, "src/test/resources/test.xml", false, settings, //
-				diagnostic, diagnosticBasedOnXSD1, diagnosticBasedOnXSD2);
+				diagnostic, diagnosticBasedOnXSD);
 		// Restart the validation to check the validation is working since Xerces cache
 		// the invalid XSD grammar
 		testDiagnosticsFor(xmlLanguageService, xml, null, null, "src/test/resources/test.xml", false, settings, //
-				diagnostic, diagnosticBasedOnXSD1, diagnosticBasedOnXSD2);
+				diagnostic, diagnosticBasedOnXSD);
 	}
 
 	@Test
