@@ -218,25 +218,18 @@ public class DOMElement extends DOMContainerNode implements org.w3c.dom.Element 
 		if (namespaceURI == null) {
 			return null;
 		}
-		if (hasAttributes()) {
-			for (DOMAttr attr : attributes()) {
-				String prefix = attr.getPrefixIfMatchesURI(namespaceURI);
-				if (prefix != null) {
-					return prefix;
+		// try to get the prefix in this element, then in its ancestors
+		DOMNode node = this;
+		while (node != null) {
+			if (node.getNodeType() == DOMNode.ELEMENT_NODE && node.hasAttributes()) {
+				for (DOMAttr attr : node.attributes()) {
+					String prefix = attr.getPrefixIfMatchesURI(namespaceURI);
+					if (prefix != null) {
+						return prefix;
+					}
 				}
 			}
-		}
-		// try to get the prefix in the parent element
-		DOMNode parent = getParentNode();
-		while (parent != null) {
-			if (parent.getNodeType() == DOMNode.ELEMENT_NODE) {
-				DOMElement parentElement = ((DOMElement) parent);
-				String prefix = parentElement.getPrefix(namespaceURI);
-				if (prefix != null) {
-					return prefix;
-				}
-			}
-			parent = parent.getParentNode();
+			node = node.getParentNode();
 		}
 		if (!StringUtils.isEmpty(namespaceURI)) {
 			switch (namespaceURI) {

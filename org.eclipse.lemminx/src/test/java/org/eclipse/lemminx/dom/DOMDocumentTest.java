@@ -17,9 +17,11 @@ import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertNotNull;
 import static org.junit.jupiter.api.Assertions.assertNull;
+import static org.junit.jupiter.api.Assertions.assertTimeoutPreemptively;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import java.io.InputStream;
+import java.time.Duration;
 
 import javax.xml.xpath.XPath;
 import javax.xml.xpath.XPathConstants;
@@ -251,6 +253,28 @@ public class DOMDocumentTest {
 		assertEquals("camel", camel.getPrefix());
 		assertEquals("http://camel.apache.org/schema/spring", camel.getNamespaceURI());
 
+	}
+
+	@Test
+	public void prefixOfNamespaceInDeepElement() {
+		int depth = 60;
+		StringBuilder xml = new StringBuilder("<root xmlns=\"urn:default\" xmlns:p=\"urn:prefixed\">");
+		for (int i = 0; i < depth; i++) {
+			xml.append("<e>");
+		}
+		DOMDocument dom = DOMParser.getInstance().parse(xml.toString(), "test.xml", null);
+		DOMElement deepest = dom.getDocumentElement();
+		for (int i = 0; i < depth; i++) {
+			deepest = (DOMElement) deepest.getFirstChild();
+		}
+		DOMElement element = deepest;
+		assertEquals("p", element.getPrefix("urn:prefixed"));
+		assertEquals("xml", element.getPrefix("http://www.w3.org/XML/1998/namespace"));
+		// the ancestors must be visited once only
+		assertTimeoutPreemptively(Duration.ofSeconds(10), () -> {
+			assertNull(element.getPrefix("urn:default"));
+			assertNull(element.getPrefix("urn:unknown"));
+		});
 	}
 
 	@Test
