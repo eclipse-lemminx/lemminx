@@ -8,4 +8,11 @@
 			<xs:attribute name="name" type="xs:string" />
 		</xs:complexType>
 	</xs:element>
+	<xs:attribute name="code" type="xs:string" />
+	<xs:element name="pair">
+		<xs:complexType>
+			<xs:attribute ref="t:id" use="required" />
+			<xs:attribute ref="t:code" use="required" />
+		</xs:complexType>
+	</xs:element>
 </xs:schema>

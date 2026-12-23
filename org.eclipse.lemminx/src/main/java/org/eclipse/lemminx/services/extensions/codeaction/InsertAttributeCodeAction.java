@@ -237,8 +237,17 @@ public class InsertAttributeCodeAction implements ICodeActionParticipant {
 			return !element.hasAttribute(cmAttr.getLocalName());
 		}
 		// a qualified attribute can't be written without a prefix
-		String prefix = element.getPrefix(namespace);
-		return prefix != null && !element.hasAttribute(cmAttr.getName(prefix));
+		if (element.getPrefix(namespace) == null) {
+			return false;
+		}
+		// the attribute may be written with any prefix of its namespace
+		for (DOMAttr attr : element.attributes()) {
+			if (attr.getPrefix() != null && cmAttr.getLocalName().equals(attr.getLocalName())
+					&& namespace.equals(attr.getNamespaceURI())) {
+				return false;
+			}
+		}
+		return true;
 	}
 
 	private static boolean codeActionAlreadyExists(List<CodeAction> codeActions, Diagnostic diagnostic) {
