@@ -14,6 +14,7 @@ package org.eclipse.lemminx.services.extensions.codeaction;
 import java.util.Collection;
 import java.util.Collections;
 import java.util.List;
+import java.util.Objects;
 import java.util.stream.Collectors;
 
 import org.eclipse.lemminx.commons.BadLocationException;
@@ -112,7 +113,11 @@ public class InsertAttributeCodeAction implements ICodeActionParticipant {
 			CodeAction insertAction = CodeActionFactory.insert(
 					getCodeActionTitle(attributes), insertPosition, insertText,
 					document.getTextDocument(), diagnostic, snippetSupport);
-			codeActions.add(insertAction);
+			// diagnostics with different codes may lead to the same fix
+			if (codeActions.stream().noneMatch(codeAction -> insertAction.getTitle().equals(codeAction.getTitle())
+					&& Objects.equals(insertAction.getEdit(), codeAction.getEdit()))) {
+				codeActions.add(insertAction);
+			}
 		} catch (BadLocationException e) {
 			// Do nothing
 		}

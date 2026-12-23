@@ -24,15 +24,20 @@ import static org.eclipse.lemminx.XMLAssert.te;
 import static org.eclipse.lemminx.XMLAssert.teOp;
 import static org.eclipse.lemminx.XMLAssert.testCodeActionsFor;
 import static org.eclipse.lemminx.XMLAssert.testDiagnosticsFor;
+import static org.junit.jupiter.api.Assertions.assertEquals;
 
 import java.util.ArrayList;
 import java.util.Arrays;
+import java.util.List;
 
 import org.apache.xerces.impl.XMLEntityManager;
 import org.apache.xerces.util.URI.MalformedURIException;
 import org.eclipse.lemminx.AbstractCacheBasedTest;
 import org.eclipse.lemminx.XMLAssert;
 import org.eclipse.lemminx.commons.BadLocationException;
+import org.eclipse.lemminx.commons.TextDocument;
+import org.eclipse.lemminx.dom.DOMDocument;
+import org.eclipse.lemminx.dom.DOMParser;
 import org.eclipse.lemminx.extensions.contentmodel.participants.XMLSchemaErrorCode;
 import org.eclipse.lemminx.extensions.contentmodel.settings.ContentModelSettings;
 import org.eclipse.lemminx.extensions.contentmodel.settings.SchemaEnabled;
@@ -42,6 +47,7 @@ import org.eclipse.lemminx.settings.EnforceQuoteStyle;
 import org.eclipse.lemminx.settings.QuoteStyle;
 import org.eclipse.lemminx.settings.SharedSettings;
 import org.eclipse.lsp4j.CodeAction;
+import org.eclipse.lsp4j.CodeActionContext;
 import org.eclipse.lsp4j.Diagnostic;
 import org.eclipse.lsp4j.DiagnosticRelatedInformation;
 import org.eclipse.lsp4j.DiagnosticSeverity;
@@ -196,6 +202,30 @@ public class XMLSchemaDiagnosticsTest extends AbstractCacheBasedTest {
 				"Attribute 'code' of namespace 'urn:test' is missing from element 't:text'.\n\nCode:");
 		testDiagnosticsFor(xml, d);
 		testCodeActionsFor(xml, d, ca(d, te(1, 95, 1, 95, " t:code=\"\"")));
+	}
+
+	@Test
+	public void cvc_complex_type_4_nsWithCvc_complex_type_4() throws Exception {
+		String xml = "<t:mixed xmlns:t=\"urn:test\" xmlns:xsi=\"http://www.w3.org/2001/XMLSchema-instance\"\r\n" + //
+				"	xsi:schemaLocation=\"urn:test src/test/resources/xsd/required-qualified-attr.xsd\" />";
+		Diagnostic d1 = d(0, 1, 0, 8, XMLSchemaErrorCode.cvc_complex_type_4_ns,
+				"Attribute 'id' of namespace 'urn:test' is missing from element 't:mixed'.\n\nCode:");
+		Diagnostic d2 = d(0, 1, 0, 8, XMLSchemaErrorCode.cvc_complex_type_4,
+				"Attribute 'name' is missing from element 't:mixed'.\n\nCode:");
+		testDiagnosticsFor(xml, d1, d2);
+		// The quick fix of each diagnostic inserts all the missing attributes
+		testCodeActionsFor(xml, d1, ca(d1, te(1, 81, 1, 81, " t:id=\"\" name=\"\"")));
+		testCodeActionsFor(xml, d2, ca(d2, te(1, 81, 1, 81, " t:id=\"\" name=\"\"")));
+
+		// so it's offered only once for the two diagnostics together
+		XMLLanguageService languageService = new XMLLanguageService();
+		DOMDocument document = DOMParser.getInstance().parse(new TextDocument(xml, "test.xml"),
+				languageService.getResolverExtensionManager());
+		languageService.setDocumentProvider(uri -> document);
+		List<CodeAction> codeActions = languageService.doCodeActions(new CodeActionContext(Arrays.asList(d1, d2)),
+				d1.getRange(), document, new SharedSettings(), () -> {
+				});
+		assertEquals(1, codeActions.size());
 	}
 
 	@Test

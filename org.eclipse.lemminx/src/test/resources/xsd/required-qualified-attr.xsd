@@ -22,4 +22,10 @@
 			<xs:attribute ref="t:code" use="required" />
 		</xs:complexType>
 	</xs:element>
+	<xs:element name="mixed">
+		<xs:complexType>
+			<xs:attribute ref="t:id" use="required" />
+			<xs:attribute name="name" type="xs:string" use="required" />
+		</xs:complexType>
+	</xs:element>
 </xs:schema>
