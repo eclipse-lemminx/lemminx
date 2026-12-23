@@ -278,6 +278,23 @@ public class DOMDocumentTest {
 	}
 
 	@Test
+	public void prefixOfNamespaceWithRedeclaredPrefix() {
+		String xml = "<a xmlns:p=\"urn:x\" xmlns:q=\"urn:x\"><b xmlns:p=\"urn:y\"><c xmlns:q=\"urn:z\" /></b></a>";
+		DOMDocument dom = DOMParser.getInstance().parse(xml, "test.xml", null);
+		DOMElement a = dom.getDocumentElement();
+		DOMElement b = (DOMElement) a.getFirstChild();
+		DOMElement c = (DOMElement) b.getFirstChild();
+		assertEquals("p", a.getPrefix("urn:x"));
+		// p is the prefix of another namespace in b
+		assertEquals("q", b.getPrefix("urn:x"));
+		assertEquals("p", b.getPrefix("urn:y"));
+		// p and q are the prefixes of other namespaces in c
+		assertNull(c.getPrefix("urn:x"));
+		assertEquals("p", c.getPrefix("urn:y"));
+		assertEquals("q", c.getPrefix("urn:z"));
+	}
+
+	@Test
 	void findElementWithSingleQuoteValue() {
 		DOMDocument document = DOMParser.getInstance().parse("<ele attr='\"'/>", "test", null);
 		assertEquals("\"", document.getChild(0).getAttribute("attr"));

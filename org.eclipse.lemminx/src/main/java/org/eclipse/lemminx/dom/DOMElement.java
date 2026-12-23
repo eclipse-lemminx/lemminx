@@ -224,7 +224,8 @@ public class DOMElement extends DOMContainerNode implements org.w3c.dom.Element 
 			if (node.getNodeType() == DOMNode.ELEMENT_NODE && node.hasAttributes()) {
 				for (DOMAttr attr : node.attributes()) {
 					String prefix = attr.getPrefixIfMatchesURI(namespaceURI);
-					if (prefix != null) {
+					// the prefix of an ancestor may be redeclared for another namespace
+					if (prefix != null && (node == this || namespaceURI.equals(getNamespaceURI(prefix)))) {
 						return prefix;
 					}
 				}

@@ -202,6 +202,16 @@ public class XMLSchemaDiagnosticsTest extends AbstractCacheBasedTest {
 				"Attribute 'code' of namespace 'urn:test' is missing from element 't:text'.\n\nCode:");
 		testDiagnosticsFor(xml, d);
 		testCodeActionsFor(xml, d, ca(d, te(1, 95, 1, 95, " t:code=\"\"")));
+
+		// No quick fix when the prefix of the namespace is redeclared for another one
+		xml = "<p:list xmlns:p=\"urn:test\" xmlns:xsi=\"http://www.w3.org/2001/XMLSchema-instance\"\r\n" + //
+				"	xsi:schemaLocation=\"urn:test src/test/resources/xsd/required-qualified-attr.xsd\">\r\n" + //
+				"	<item xmlns=\"urn:test\" xmlns:p=\"urn:other\" />\r\n" + //
+				"</p:list>";
+		d = d(2, 2, 2, 6, XMLSchemaErrorCode.cvc_complex_type_4_ns,
+				"Attribute 'id' of namespace 'urn:test' is missing from element 'item'.\n\nCode:");
+		testDiagnosticsFor(xml, d);
+		testCodeActionsFor(xml, d);
 	}
 
 	@Test
