@@ -82,11 +82,6 @@
 				</exclusions>
 			</dependency>
 			<dependency>
-				<groupId>org.jspecify</groupId>
-				<artifactId>jspecify</artifactId>
-				<version>1.0.1</version>
-			</dependency>
-			<dependency>
 				<groupId>org.eclipse.lsp4j</groupId>
 				<artifactId>org.eclipse.lsp4j.jsonrpc</artifactId>
 				<version>${lsp4j.version}</version>

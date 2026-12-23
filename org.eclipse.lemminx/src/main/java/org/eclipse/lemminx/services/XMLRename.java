@@ -41,7 +41,6 @@ import org.eclipse.lsp4j.Range;
 import org.eclipse.lsp4j.TextEdit;
 import org.eclipse.lsp4j.WorkspaceEdit;
 import org.eclipse.lsp4j.jsonrpc.CancelChecker;
-import org.jspecify.annotations.Nullable;
 
 /**
  * Handle all rename requests
@@ -309,7 +308,7 @@ class XMLRename {
 	 * @return
 	 */
 	private static List<TextEdit> renameAllNamespaceOccurrences(DOMDocument document, String oldNamespace,
-			String newNamespace, @Nullable DOMAttr rootAttr) {
+			String newNamespace, DOMAttr rootAttr) {
 		DOMElement rootElement = document.getDocumentElement();
 
 		List<TextEdit> edits = new ArrayList<>();
