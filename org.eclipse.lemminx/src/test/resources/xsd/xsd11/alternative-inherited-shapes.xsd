@@ -1,0 +1,28 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<xs:schema xmlns:xs="http://www.w3.org/2001/XMLSchema"
+	xmlns:vc="http://www.w3.org/2007/XMLSchema-versioning" vc:minVersion="1.1"
+	xmlns:s="urn:test:shapes" targetNamespace="urn:test:shapes" elementFormDefault="qualified">
+	<xs:element name="shape">
+		<xs:alternative test="@kind = 'circle'" type="s:circleType" />
+		<xs:alternative test="@kind = 'square'" type="s:squareType" />
+		<xs:alternative type="s:otherType" />
+	</xs:element>
+	<xs:complexType name="circleType">
+		<xs:sequence>
+			<xs:element name="center" type="xs:string" />
+		</xs:sequence>
+		<xs:attribute name="kind" type="xs:string" />
+	</xs:complexType>
+	<xs:complexType name="squareType">
+		<xs:sequence>
+			<xs:element name="side" type="xs:decimal" />
+		</xs:sequence>
+		<xs:attribute name="kind" type="xs:string" />
+	</xs:complexType>
+	<xs:complexType name="otherType">
+		<xs:sequence>
+			<xs:element name="description" type="xs:string" />
+		</xs:sequence>
+		<xs:attribute name="kind" type="xs:string" />
+	</xs:complexType>
+</xs:schema>

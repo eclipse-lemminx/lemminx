@@ -131,7 +131,7 @@ public class CMXSDContentModelProvider implements ContentModelProvider {
 		XSLoaderImpl loader = getLoader(errors, xsdOptions);
 		XSModel model = loader.loadURI(key);
 		if (model != null) {
-			return new CMXSDDocument(model, loader, xsdOptions.isXSD11());
+			return new CMXSDDocument(model, loader, xsdOptions.isXSD11(), contentModelManager);
 		}
 		if (!errors.isEmpty()) {
 			throw new InvalidGrammarException(errors);
