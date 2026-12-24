@@ -342,6 +342,19 @@ public class XSDValidationExtensionsTest extends AbstractCacheBasedTest {
 	}
 
 	@Test
+	public void src_resolve_memberTypes() throws BadLocationException {
+		String xml = "<xs:schema xmlns:xs=\"http://www.w3.org/2001/XMLSchema\">\r\n" + //
+				"	<xs:simpleType name=\"s\">\r\n" + //
+				"		<xs:union memberTypes=\"xs:int Unknown\" />\r\n" + // <- error with Unknown
+				"	</xs:simpleType>\r\n" + //
+				"</xs:schema>";
+		testDiagnosticsFor(xml, d(2, 32, 2, 39, XSDErrorCode.src_resolve));
+		// Separated by a tab and a line break
+		xml = xml.replace("xs:int Unknown", "xs:int\tUnknown\r\nxs:string");
+		testDiagnosticsFor(xml, d(2, 32, 2, 39, XSDErrorCode.src_resolve));
+	}
+
+	@Test
 	public void src_resolve2() throws BadLocationException {
 		String xml = "<?xml version=\"1.1\" ?>\r\n" + //
 				"<xs:schema xmlns:xs=\"http://www.w3.org/2001/XMLSchema\"\r\n" + //

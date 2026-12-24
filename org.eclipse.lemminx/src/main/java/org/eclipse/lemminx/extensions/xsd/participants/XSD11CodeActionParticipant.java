@@ -37,8 +37,8 @@ import org.eclipse.lsp4j.jsonrpc.CancelChecker;
 
 /**
  * Code action which declares <code>vc:minVersion="1.1"</code> in an XML Schema
- * that uses XML Schema 1.1 constructs, so that it is no longer processed with
- * XML Schema 1.0.
+ * that uses XML Schema 1.1 constructs or built-in types, so that it is no
+ * longer processed with XML Schema 1.0.
  */
 public class XSD11CodeActionParticipant implements ICodeActionParticipant {
 
@@ -61,6 +61,11 @@ public class XSD11CodeActionParticipant implements ICodeActionParticipant {
 			"targetNamespace", Set.of("attribute", "element"), //
 			"xpathDefaultNamespace", Set.of("field", "schema", "selector"));
 
+	private static final Set<String> XSD11_TYPES = Set.of("anyAtomicType", "dateTimeStamp", "dayTimeDuration",
+			"error", "yearMonthDuration");
+
+	private static final Set<String> TYPE_ATTRIBUTES = Set.of("base", "itemType", "memberTypes", "type");
+
 	@Override
 	public void doCodeAction(ICodeActionRequest request, List<CodeAction> codeActions, CancelChecker cancelChecker) {
 		if (!XSDProcessingOptions.isXSD11Supported()) {
@@ -74,7 +79,9 @@ public class XSD11CodeActionParticipant implements ICodeActionParticipant {
 		String code = diagnostic.getCode().getLeft();
 		// XML Schema 1.1 accepts any maxOccurs for the elements of xs:all
 		boolean allMaxOccurs = XSDErrorCode.cos_all_limited_2.getCode().equals(code);
-		if ((!allMaxOccurs && !code.startsWith("s4s-")) || !DOMUtils.isXSD(document)
+		// src-resolve is reported too, even twice
+		boolean unresolved = XSDErrorCode.src_resolve_4_2.getCode().equals(code);
+		if ((!allMaxOccurs && !unresolved && !code.startsWith("s4s-")) || !DOMUtils.isXSD(document)
 				|| XSDVersionUtils.declaresXSD11(document)) {
 			return;
 		}
@@ -83,7 +90,8 @@ public class XSD11CodeActionParticipant implements ICodeActionParticipant {
 			return;
 		}
 		try {
-			if (allMaxOccurs || usesXSD11(document, diagnostic)) {
+			if (allMaxOccurs
+					|| (unresolved ? referencesXSD11Type(document, diagnostic) : usesXSD11(document, diagnostic))) {
 				codeActions.add(createCodeAction(schema, document, diagnostic));
 			}
 		} catch (BadLocationException e) {
@@ -136,6 +144,30 @@ public class XSD11CodeActionParticipant implements ICodeActionParticipant {
 		}
 		// Only the local declarations accept targetNamespace
 		return !"targetNamespace".equals(attr.getName()) || parent == null || !isXSElement(parent, "schema");
+	}
+
+	/**
+	 * Returns true if the component which can't be resolved is a built-in type
+	 * introduced by XML Schema 1.1.
+	 */
+	private static boolean referencesXSD11Type(DOMDocument document, Diagnostic diagnostic)
+			throws BadLocationException {
+		int offset = document.offsetAt(diagnostic.getRange().getStart());
+		DOMNode node = document.findNodeAt(offset);
+		DOMAttr attr = node != null ? node.findAttrAt(offset) : null;
+		if (attr == null || attr.getValue() == null || !TYPE_ATTRIBUTES.contains(attr.getName())) {
+			return false;
+		}
+		DOMElement element = attr.getOwnerElement();
+		for (String name : attr.getValue().trim().split("\\s+")) {
+			int index = name.indexOf(':');
+			String prefix = index == -1 ? null : name.substring(0, index);
+			if (XSD11_TYPES.contains(name.substring(index + 1))
+					&& XSDVersionUtils.XSD_NS.equals(element.getNamespaceURI(prefix))) {
+				return true;
+			}
+		}
+		return false;
 	}
 
 	private static boolean isXSElement(DOMElement element, String localName) {
