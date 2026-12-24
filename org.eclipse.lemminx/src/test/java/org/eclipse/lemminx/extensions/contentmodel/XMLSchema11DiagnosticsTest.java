@@ -558,6 +558,63 @@ public class XMLSchema11DiagnosticsTest extends AbstractCacheBasedTest {
 		testDiagnosticsFor(xml, settings(SchemaVersion.auto, false));
 	}
 
+	@Test
+	public void completionWithAttributeInheritedFromOtherNamespace() throws Exception {
+		for (String schemaLocation : NAMESPACED_DRAWING_SCHEMA_LOCATIONS) {
+			CompletionList list = testNamespacedDrawingCompletionFor(schemaLocation, "",
+					"<d:group kind=\"circle\"><s:shape>|</s:shape></d:group>", new CompletionItem("s:center"));
+			assertNoCompletion(list, "s:side", "s:description");
+			list = testNamespacedDrawingCompletionFor(schemaLocation, " kind=\"circle\"",
+					"<d:group><s:shape>|</s:shape></d:group>", new CompletionItem("s:center"));
+			assertNoCompletion(list, "s:side", "s:description");
+			// The nearest ancestor wins
+			list = testNamespacedDrawingCompletionFor(schemaLocation, " kind=\"circle\"",
+					"<d:group kind=\"triangle\"><s:shape>|</s:shape></d:group>", new CompletionItem("s:description"));
+			assertNoCompletion(list, "s:center", "s:side");
+			// The default value of the attribute of the root
+			list = testNamespacedDrawingCompletionFor(schemaLocation, "", "<d:group><s:shape>|</s:shape></d:group>",
+					new CompletionItem("s:side"));
+			assertNoCompletion(list, "s:center", "s:description");
+		}
+	}
+
+	@Test
+	public void validationWithAttributeInheritedFromOtherNamespace() throws Exception {
+		// The validator selects the same types
+		for (String schemaLocation : NAMESPACED_DRAWING_SCHEMA_LOCATIONS) {
+			String xml = namespacedDrawing(schemaLocation, " kind=\"circle\"",
+					"<d:group><s:shape><s:center>a</s:center></s:shape></d:group>\r\n" + //
+							"	<d:group kind=\"triangle\"><s:shape><s:description>a</s:description></s:shape></d:group>");
+			XMLAssert.testDiagnosticsFor(xml, null, null, "src/test/resources/drawing.xml", true,
+					settings(SchemaVersion.auto, false));
+			xml = namespacedDrawing(schemaLocation, "", "<d:group><s:shape><s:side>1</s:side></s:shape></d:group>");
+			XMLAssert.testDiagnosticsFor(xml, null, null, "src/test/resources/drawing.xml", true,
+					settings(SchemaVersion.auto, false));
+		}
+	}
+
+	// The XML Schema of the drawing imports the one of the shapes
+	private static final String[] NAMESPACED_DRAWING_SCHEMA_LOCATIONS = {
+			"urn:test:drawing xsd/xsd11/alternative-inherited-drawing.xsd",
+			"urn:test:drawing xsd/xsd11/alternative-inherited-drawing.xsd"
+					+ " urn:test:shapes xsd/xsd11/alternative-inherited-shapes.xsd" };
+
+	private static String namespacedDrawing(String schemaLocation, String drawingAttributes, String content) {
+		return "<d:drawing xmlns:d=\"urn:test:drawing\" xmlns:s=\"urn:test:shapes\"" + drawingAttributes + "\r\n" + //
+				"	xmlns:xsi=\"http://www.w3.org/2001/XMLSchema-instance\"\r\n" + //
+				"	xsi:schemaLocation=\"" + schemaLocation + "\">\r\n" + //
+				"	" + content + "\r\n" + //
+				"</d:drawing>";
+	}
+
+	private static CompletionList testNamespacedDrawingCompletionFor(String schemaLocation, String drawingAttributes,
+			String content, CompletionItem... expected) throws Exception {
+		return XMLAssert.testCompletionFor(new XMLLanguageService(),
+				namespacedDrawing(schemaLocation, drawingAttributes, content), null,
+				ls -> ls.doSave(new SettingsSaveContext(settings(SchemaVersion.auto, false))),
+				"src/test/resources/drawing.xml", null, true, expected);
+	}
+
 	private static final String DRAWING_START = "<drawing xmlns:xsi=\"http://www.w3.org/2001/XMLSchema-instance\"\r\n"
 			+ "	xsi:noNamespaceSchemaLocation=\"src/test/resources/xsd/xsd11/alternative-inherited.xsd\"";
 

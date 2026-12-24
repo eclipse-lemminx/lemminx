@@ -62,6 +62,7 @@ import org.eclipse.lemminx.dom.DOMElement;
 import org.eclipse.lemminx.dom.DOMNode;
 import org.eclipse.lemminx.extensions.contentmodel.model.CMDocument;
 import org.eclipse.lemminx.extensions.contentmodel.model.CMElementDeclaration;
+import org.eclipse.lemminx.extensions.contentmodel.model.ContentModelManager;
 import org.eclipse.lemminx.extensions.contentmodel.model.FilesChangedTracker;
 import org.eclipse.lemminx.extensions.xerces.ReflectionUtils;
 import org.eclipse.lemminx.extensions.xsd.utils.XSDUtils;
@@ -96,6 +97,8 @@ public class CMXSDDocument implements CMDocument, XSElementDeclHelper {
 
 	private final boolean xsd11;
 
+	private final ContentModelManager contentModelManager;
+
 	public CMXSDDocument(XSModel model, XSLoaderImpl xsLoaderImpl) {
 		this(model, xsLoaderImpl, false);
 	}
@@ -107,9 +110,23 @@ public class CMXSDDocument implements CMDocument, XSElementDeclHelper {
 	 *                     1.1.
 	 */
 	public CMXSDDocument(XSModel model, XSLoaderImpl xsLoaderImpl, boolean xsd11) {
+		this(model, xsLoaderImpl, xsd11, null);
+	}
+
+	/**
+	 * @param model               the XML Schema model.
+	 * @param xsLoaderImpl        the loader of the XML Schema.
+	 * @param xsd11               true if the XML Schema has been loaded with XML
+	 *                            Schema 1.1.
+	 * @param contentModelManager the content model manager which provides the XML
+	 *                            Schemas of the other namespaces, or null.
+	 */
+	public CMXSDDocument(XSModel model, XSLoaderImpl xsLoaderImpl, boolean xsd11,
+			ContentModelManager contentModelManager) {
 		this.model = model;
 		this.xsLoader = xsLoaderImpl;
 		this.xsd11 = xsd11;
+		this.contentModelManager = contentModelManager;
 		this.elementMappings = new HashMap<>();
 		this.refinedElementMappings = new HashMap<>();
 		this.tracker = createFilesChangedTracker(model);
@@ -213,6 +230,16 @@ public class CMXSDDocument implements CMDocument, XSElementDeclHelper {
 
 	@Override
 	public CMElementDeclaration findCMElement(DOMElement element, String namespace) {
+		return findCMElement(element, namespace, null);
+	}
+
+	/**
+	 * @param declarations the map that receives the declarations of the given
+	 *                     element and of its ancestors, or null if the caller
+	 *                     doesn't need them.
+	 */
+	private CMXSDElementDeclaration findCMElement(DOMElement element, String namespace,
+			Map<DOMElement, XSElementDeclaration> declarations) {
 		List<DOMElement> paths = new ArrayList<>();
 		DOMElement excludedParent = element;
 		while (excludedParent != null && (namespace == null || namespace.equals(excludedParent.getNamespaceURI()))) {
@@ -222,7 +249,13 @@ public class CMXSDDocument implements CMDocument, XSElementDeclHelper {
 					: null;
 		}
 		CMXSDElementDeclaration declaration = null;
-		List<XSElementDeclaration> ancestorDeclarations = new ArrayList<>();
+		Map<DOMElement, XSElementDeclaration> ancestorDeclarations = declarations != null ? declarations
+				: new HashMap<>();
+		DOMElement otherAncestor = excludedParent;
+		if (declarations != null) {
+			collectDeclarations(otherAncestor, declarations);
+			otherAncestor = null;
+		}
 		for (int i = 0; i < paths.size(); i++) {
 			DOMElement elt = paths.get(i);
 			if (i == 0) {
@@ -242,14 +275,19 @@ public class CMXSDDocument implements CMDocument, XSElementDeclHelper {
 			// Refine CMElementDeclaration with specific type.
 			XSTypeDefinition exactType = findXsiType(elt);
 			if (exactType == null) {
+				XSElementDeclaration elementDeclaration = declaration.getElementDeclaration();
+				if (otherAncestor != null && XSDTypeAlternativeResolver.hasTypeAlternatives(elementDeclaration)) {
+					// Only the type alternatives need the ancestors in another namespace
+					collectDeclarations(otherAncestor, ancestorDeclarations);
+					otherAncestor = null;
+				}
 				// Like in the validator, xsi:type wins over the type alternatives
-				exactType = XSDTypeAlternativeResolver.findType(declaration.getElementDeclaration(), elt,
-						ancestorDeclarations);
-				if (exactType == declaration.getElementDeclaration().getTypeDefinition()) {
+				exactType = XSDTypeAlternativeResolver.findType(elementDeclaration, elt, ancestorDeclarations);
+				if (exactType == elementDeclaration.getTypeDefinition()) {
 					exactType = null;
 				}
 			}
-			ancestorDeclarations.add(declaration.getElementDeclaration());
+			ancestorDeclarations.put(elt, declaration.getElementDeclaration());
 			if (exactType != null) {
 				CMXSDElementDeclaration baseDeclaration = declaration;
 				Map<XSTypeDefinition, CMXSDElementDeclaration> refinedElementMappingsForDeclaration =
@@ -264,6 +302,40 @@ public class CMXSDDocument implements CMDocument, XSElementDeclHelper {
 			}
 		}
 		return declaration;
+	}
+
+	/**
+	 * Collects the declarations of the given element and of its ancestors: they
+	 * may be declared by another XML Schema.
+	 */
+	private void collectDeclarations(DOMElement element, Map<DOMElement, XSElementDeclaration> declarations) {
+		for (DOMElement ancestor = element; ancestor != null; ancestor = ancestor.getParentElement()) {
+			CMXSDDocument document = findXSDDocument(ancestor);
+			if (document != null) {
+				document.findCMElement(ancestor, ancestor.getNamespaceURI(), declarations);
+				return;
+			}
+		}
+	}
+
+	private CMXSDDocument findXSDDocument(DOMElement element) {
+		String namespace = element.getNamespaceURI();
+		if (namespace == null) {
+			// Like ContentModelManager does
+			namespace = element.getOwnerDocument().getNamespaceURI();
+		}
+		if (hasNamespace(namespace)) {
+			return this;
+		}
+		if (contentModelManager != null) {
+			// The documents may be bound to other namespaces, like the ones of xml-model
+			for (CMDocument document : contentModelManager.findCMDocument(element)) {
+				if (document instanceof CMXSDDocument && (namespace == null || document.hasNamespace(namespace))) {
+					return (CMXSDDocument) document;
+				}
+			}
+		}
+		return null;
 	}
 
 	/**

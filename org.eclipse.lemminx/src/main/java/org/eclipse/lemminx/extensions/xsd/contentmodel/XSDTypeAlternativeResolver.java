@@ -17,7 +17,7 @@ import java.util.Collection;
 import java.util.Collections;
 import java.util.HashSet;
 import java.util.LinkedHashSet;
-import java.util.List;
+import java.util.Map;
 import java.util.Set;
 import java.util.Vector;
 import java.util.logging.Level;
@@ -91,13 +91,13 @@ class XSDTypeAlternativeResolver {
 	 * @param declaration          the declaration of the element.
 	 * @param element              the element.
 	 * @param ancestorDeclarations the declarations of the ancestors of the
-	 *                             element, the parent being the last one: the
-	 *                             element inherits their inheritable attributes.
+	 *                             element: the element inherits their inheritable
+	 *                             attributes.
 	 * @return the selected type, or null if the declaration has no type
 	 *         alternatives.
 	 */
 	static XSTypeDefinition findType(XSElementDeclaration declaration, DOMElement element,
-			List<XSElementDeclaration> ancestorDeclarations) {
+			Map<DOMElement, XSElementDeclaration> ancestorDeclarations) {
 		if (EVALUATOR == null || !(declaration instanceof XSElementDecl)) {
 			return null;
 		}
@@ -119,6 +119,20 @@ class XSDTypeAlternativeResolver {
 			LOGGER.log(Level.WARNING, "Error while evaluating the type alternatives of '" + declaration.getName() + "'",
 					e);
 			return null;
+		}
+	}
+
+	/**
+	 * Returns true if the given declaration has type alternatives.
+	 */
+	static boolean hasTypeAlternatives(XSElementDeclaration declaration) {
+		if (EVALUATOR == null || !(declaration instanceof XSElementDecl)) {
+			return false;
+		}
+		try {
+			return GET_TYPE_ALTERNATIVES.invoke(declaration) != null;
+		} catch (ReflectiveOperationException | RuntimeException e) {
+			return false;
 		}
 	}
 
@@ -182,8 +196,8 @@ class XSDTypeAlternativeResolver {
 				intern(element.getNamespaceURI()));
 	}
 
-	private static XMLAttributes createAttributes(DOMElement element, List<XSElementDeclaration> ancestorDeclarations)
-			throws ReflectiveOperationException {
+	private static XMLAttributes createAttributes(DOMElement element,
+			Map<DOMElement, XSElementDeclaration> ancestorDeclarations) throws ReflectiveOperationException {
 		XMLAttributesImpl attributes = new XMLAttributesImpl();
 		if (element.hasAttributes()) {
 			for (DOMAttr attr : element.getAttributeNodes()) {
@@ -202,10 +216,12 @@ class XSDTypeAlternativeResolver {
 			}
 		}
 		// The nearest ancestor wins
-		DOMElement ancestor = element.getParentElement();
-		for (int i = ancestorDeclarations.size() - 1; i >= 0 && ancestor != null; i--) {
-			addInheritableAttributes(ancestorDeclarations.get(i), ancestor, attributes);
-			ancestor = ancestor.getParentElement();
+		for (DOMElement ancestor = element.getParentElement(); ancestor != null; ancestor = ancestor
+				.getParentElement()) {
+			XSElementDeclaration declaration = ancestorDeclarations.get(ancestor);
+			if (declaration != null) {
+				addInheritableAttributes(declaration, ancestor, attributes);
+			}
 		}
 		return attributes;
 	}
