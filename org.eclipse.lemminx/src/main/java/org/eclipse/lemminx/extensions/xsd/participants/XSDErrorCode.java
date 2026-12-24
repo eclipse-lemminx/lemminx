@@ -422,14 +422,10 @@ public enum XSDErrorCode implements IXMLErrorCode {
 			return XMLPositionUtility.selectAttributeValueFromGivenValue(attrName, offset, document);
 		}
 		case src_resolve_4_1:
-		case src_resolve_4_2: {
-			String attrValue = getString(arguments[2]);
-			return XMLPositionUtility.selectAttributeValueByGivenValueAt(attrValue, offset, document);
-		}
-		case src_resolve: {
-			String attrValue = getString(arguments[0]);
-			return XMLPositionUtility.selectAttributeValueByGivenValueAt(attrValue, offset, document);
-		}
+		case src_resolve_4_2:
+			return selectReference(getString(arguments[2]), offset, document);
+		case src_resolve:
+			return selectReference(getString(arguments[0]), offset, document);
 
 		// ---------- Select content ----------
 
@@ -775,6 +771,15 @@ public enum XSDErrorCode implements IXMLErrorCode {
 		}
 
 		return null;
+	}
+
+	private static Range selectReference(String name, int offset, DOMDocument document) {
+		Range range = XMLPositionUtility.selectAttributeValueByGivenValueAt(name, offset, document);
+		if (range != null) {
+			return range;
+		}
+		// xs:union references a list of types
+		return XMLPositionUtility.selectAttributeValueTokenAt("memberTypes", name, offset, document);
 	}
 
 	private static Range selectAttributeValueOrStartTagName(String attrName, int offset, DOMDocument document) {

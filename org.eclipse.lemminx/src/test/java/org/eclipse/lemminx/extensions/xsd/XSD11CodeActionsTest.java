@@ -257,6 +257,18 @@ public class XSD11CodeActionsTest extends AbstractCacheBasedTest {
 	}
 
 	@Test
+	public void builtInTypeAsMember() throws BadLocationException {
+		String xsd = "<xs:schema xmlns:xs=\"http://www.w3.org/2001/XMLSchema\">\r\n" + //
+				"	<xs:simpleType name=\"s\">\r\n" + //
+				"		<xs:union memberTypes=\"xs:int xs:dayTimeDuration\" />\r\n" + //
+				"	</xs:simpleType>\r\n" + //
+				"</xs:schema>";
+		Diagnostic d = d(2, 32, 2, 50, XSDErrorCode.src_resolve_4_2);
+		testDiagnosticsFor(xsd, d, d(2, 32, 2, 50, XSDErrorCode.src_resolve));
+		testCodeActionsFor(xsd, d, ca(d, te(0, 54, 0, 54, DECLARE_VC)));
+	}
+
+	@Test
 	public void unknownBuiltInType() throws BadLocationException {
 		String xsd = "<xs:schema xmlns:xs=\"http://www.w3.org/2001/XMLSchema\" xmlns:my=\"urn:my\" targetNamespace=\"urn:my\">\r\n" + //
 				"	<xs:element name=\"a\" type=\"xs:foo\" />\r\n" + //
