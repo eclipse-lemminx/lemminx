@@ -29,9 +29,6 @@ jobs:
     steps:
     - name: Check out code
       uses: actions/checkout@v7
-    - name: Set up MSVC
-      if: runner.os == 'Windows'
-      uses: ilammy/msvc-dev-cmd@v1
     - name: Set up GraalVM
       uses: graalvm/setup-graalvm@v1
       with:
