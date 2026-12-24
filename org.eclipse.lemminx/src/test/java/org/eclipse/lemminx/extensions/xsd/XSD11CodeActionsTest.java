@@ -211,4 +211,60 @@ public class XSD11CodeActionsTest extends AbstractCacheBasedTest {
 		testDiagnosticsFor(xsd, d);
 		testCodeActionsFor(xsd, d);
 	}
+
+	@Test
+	public void builtInTypes() throws BadLocationException {
+		for (String type : Arrays.asList("anyAtomicType", "dateTimeStamp", "dayTimeDuration", "error",
+				"yearMonthDuration")) {
+			String xsd = "<xs:schema xmlns:xs=\"http://www.w3.org/2001/XMLSchema\">\r\n" + //
+					"	<xs:element name=\"e\" type=\"xs:" + type + "\" />\r\n" + //
+					"</xs:schema>";
+			int end = 32 + type.length();
+			Diagnostic d = d(1, 27, 1, end, XSDErrorCode.src_resolve_4_2);
+			Diagnostic other = d(1, 27, 1, end, XSDErrorCode.src_resolve);
+			testDiagnosticsFor(xsd, d, other);
+			testCodeActionsFor(xsd, d, ca(d, te(0, 54, 0, 54, DECLARE_VC)));
+			// Only once for the same type
+			testCodeActionsFor(xsd, other);
+		}
+	}
+
+	@Test
+	public void builtInTypeNameAsElement() throws BadLocationException {
+		String xsd = "<xs:schema xmlns:xs=\"http://www.w3.org/2001/XMLSchema\">\r\n" + //
+				"	<xs:complexType name=\"T\">\r\n" + //
+				"		<xs:sequence>\r\n" + //
+				"			<xs:element ref=\"xs:error\" />\r\n" + //
+				"		</xs:sequence>\r\n" + //
+				"	</xs:complexType>\r\n" + //
+				"</xs:schema>";
+		Diagnostic d = d(3, 19, 3, 29, XSDErrorCode.src_resolve_4_2);
+		testDiagnosticsFor(xsd, d, d(3, 19, 3, 29, XSDErrorCode.src_resolve));
+		testCodeActionsFor(xsd, d);
+	}
+
+	@Test
+	public void builtInTypeAsBase() throws BadLocationException {
+		String xsd = "<xs:schema xmlns:xs=\"http://www.w3.org/2001/XMLSchema\">\r\n" + //
+				"	<xs:simpleType name=\"s\">\r\n" + //
+				"		<xs:restriction base=\"xs:dayTimeDuration\" />\r\n" + //
+				"	</xs:simpleType>\r\n" + //
+				"</xs:schema>";
+		Diagnostic d = d(2, 23, 2, 43, XSDErrorCode.src_resolve_4_2);
+		testDiagnosticsFor(xsd, d, d(2, 23, 2, 43, XSDErrorCode.src_resolve));
+		testCodeActionsFor(xsd, d, ca(d, te(0, 54, 0, 54, DECLARE_VC)));
+	}
+
+	@Test
+	public void unknownBuiltInType() throws BadLocationException {
+		String xsd = "<xs:schema xmlns:xs=\"http://www.w3.org/2001/XMLSchema\" xmlns:my=\"urn:my\" targetNamespace=\"urn:my\">\r\n" + //
+				"	<xs:element name=\"a\" type=\"xs:foo\" />\r\n" + //
+				"	<xs:element name=\"b\" type=\"my:error\" />\r\n" + //
+				"</xs:schema>";
+		Diagnostic unknown = d(1, 27, 1, 35, XSDErrorCode.src_resolve_4_2);
+		Diagnostic otherNamespace = d(2, 27, 2, 37, XSDErrorCode.src_resolve);
+		testDiagnosticsFor(xsd, unknown, d(1, 27, 1, 35, XSDErrorCode.src_resolve), otherNamespace);
+		testCodeActionsFor(xsd, unknown);
+		testCodeActionsFor(xsd, otherNamespace);
+	}
 }
