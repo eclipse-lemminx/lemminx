@@ -48,10 +48,16 @@ import org.junit.jupiter.api.Test;
  */
 public class XMLValidationCommandTest extends BaseFileTempTest {
 
+	/**
+	 * The tests expect the diagnostics published while the resources are being
+	 * downloaded: a download which ends at once doesn't publish them.
+	 */
+	private static final long DOWNLOAD_DELAY = 200;
+
 	@Test
 	public void validationFileCommand() throws Exception {
 		Path baseDir = getTempDirPath().resolve("_lemminx_commands");
-		FileServer httpServer = new FileServer(baseDir);
+		FileServer httpServer = new FileServer(baseDir, DOWNLOAD_DELAY);
 		MockXMLLanguageServer languageServer = new MockXMLLanguageServer();
 		try {
 			httpServer.start();
@@ -174,7 +180,7 @@ public class XMLValidationCommandTest extends BaseFileTempTest {
 	@Test
 	public void validationAllFilesCommand() throws Exception {
 		Path baseDir = getTempDirPath().resolve("_lemminx_commands");
-		FileServer httpServer = new FileServer(baseDir);
+		FileServer httpServer = new FileServer(baseDir, DOWNLOAD_DELAY);
 		MockXMLLanguageServer languageServer = new MockXMLLanguageServer();
 		try {
 			httpServer.start();
