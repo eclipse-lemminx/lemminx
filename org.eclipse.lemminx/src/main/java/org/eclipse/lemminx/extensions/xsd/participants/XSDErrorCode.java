@@ -26,6 +26,7 @@ import org.eclipse.lemminx.dom.DOMNode;
 import org.eclipse.lemminx.extensions.contentmodel.participants.codeactions.RemoveAttributeCodeAction;
 import org.eclipse.lemminx.extensions.contentmodel.participants.codeactions.RemoveDefaultOrFixedCodeAction;
 import org.eclipse.lemminx.extensions.contentmodel.participants.codeactions.RemoveNamedAttributeCodeAction;
+import org.eclipse.lemminx.extensions.contentmodel.participants.codeactions.cos_all_limited_1_3CodeAction;
 import org.eclipse.lemminx.extensions.contentmodel.participants.codeactions.s4s_elt_invalid_content_3CodeAction;
 import org.eclipse.lemminx.extensions.contentmodel.participants.codeactions.src_import_1_2CodeAction;
 import org.eclipse.lemminx.extensions.contentmodel.participants.codeactions.src_annotationCodeAction;
@@ -813,13 +814,6 @@ public enum XSDErrorCode implements IXMLErrorCode {
 		codeActions.put(src_type_alternative_3_12_13_1.getCode(),
 				new RemoveNamedAttributeCodeAction(XSDUtils.TYPE_ATTR));
 		codeActions.put(src_ct11_4.getCode(), new RemoveNamedAttributeCodeAction("mixed"));
-		codeActions.put(cos_all_limited_1_3.getCode(), new RemoveNamedAttributeCodeAction("minOccurs", "maxOccurs") {
-			@Override
-			protected boolean isRemovable(DOMAttr attr) {
-				// 1 is the only accepted value, and it's the default
-				String value = attr.getValue();
-				return value == null || !value.matches("\\s*\\+?0*1\\s*");
-			}
-		});
+		codeActions.put(cos_all_limited_1_3.getCode(), new cos_all_limited_1_3CodeAction());
 	}
 }

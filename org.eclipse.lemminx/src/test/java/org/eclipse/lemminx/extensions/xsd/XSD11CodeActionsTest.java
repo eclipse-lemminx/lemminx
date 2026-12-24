@@ -363,5 +363,9 @@ public class XSD11CodeActionsTest extends AbstractCacheBasedTest {
 		Diagnostic d = d(8, 4, 8, 12, XSDErrorCode.cos_all_limited_1_3);
 		testDiagnosticsFor(xsd, d);
 		testCodeActionsFor(xsd, d, ca(d, te(8, 20, 8, 34, "")));
+		// Removing only one of them wouldn't fix the error
+		xsd = xsd.replace("maxOccurs=\"01\"", "maxOccurs=\"0\"");
+		testDiagnosticsFor(xsd, d);
+		testCodeActionsFor(xsd, d, ca(d, te(8, 20, 8, 34, ""), te(8, 34, 8, 48, "")));
 	}
 }

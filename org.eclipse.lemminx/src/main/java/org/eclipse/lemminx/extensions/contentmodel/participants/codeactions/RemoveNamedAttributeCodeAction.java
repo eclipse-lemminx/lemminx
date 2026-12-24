@@ -49,22 +49,13 @@ public class RemoveNamedAttributeCodeAction implements ICodeActionParticipant {
 				return;
 			}
 			boolean snippetSupport = request.getSharedSettings().getWorkspaceSettings().isSnippetEditSupported();
-			CharSequence text = document.getTextSequence();
 			for (String attrName : attrNames) {
 				DOMAttr attr = ((DOMElement) node).getAttributeNode(attrName);
-				if (attr == null || !isRemovable(attr)) {
-					continue;
+				if (attr != null) {
+					codeActions.add(CodeActionFactory.replace("Remove '" + attrName + "' attribute",
+							getRemovalRange(attr, document), snippetSupport ? "$0" : "", document.getTextDocument(),
+							diagnostic, snippetSupport));
 				}
-				int startOffset = attr.getStart();
-				if (startOffset > 0) {
-					char ch = text.charAt(startOffset - 1);
-					if (ch == ' ' || ch == '\t') {
-						startOffset--;
-					}
-				}
-				Range attrRange = new Range(document.positionAt(startOffset), document.positionAt(attr.getEnd()));
-				codeActions.add(CodeActionFactory.replace("Remove '" + attrName + "' attribute", attrRange,
-						snippetSupport ? "$0" : "", document.getTextDocument(), diagnostic, snippetSupport));
 			}
 		} catch (BadLocationException e) {
 			// Do nothing
@@ -72,13 +63,22 @@ public class RemoveNamedAttributeCodeAction implements ICodeActionParticipant {
 	}
 
 	/**
-	 * Returns true if removing the attribute can fix the error.
+	 * Returns the range of the attribute, with the white space before it.
 	 *
-	 * @param attr the attribute.
-	 * @return true if removing the attribute can fix the error.
+	 * @param attr     the attribute.
+	 * @param document the DOM document.
+	 * @return the range of the attribute, with the white space before it.
+	 * @throws BadLocationException if the attribute is outside the document.
 	 */
-	protected boolean isRemovable(DOMAttr attr) {
-		return true;
+	static Range getRemovalRange(DOMAttr attr, DOMDocument document) throws BadLocationException {
+		int startOffset = attr.getStart();
+		if (startOffset > 0) {
+			char ch = document.getTextSequence().charAt(startOffset - 1);
+			if (ch == ' ' || ch == '\t') {
+				startOffset--;
+			}
+		}
+		return new Range(document.positionAt(startOffset), document.positionAt(attr.getEnd()));
 	}
 
 }
