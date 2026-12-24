@@ -474,12 +474,19 @@ public class CMXSDDocument implements CMDocument, XSElementDeclHelper {
 	}
 
 	private CMElementDeclaration findElementDeclaration(String tag, String namespace) {
+		CMElementDeclaration sameLocalName = null;
 		for (CMElementDeclaration cmElement : getElements()) {
 			if (cmElement.getLocalName().equals(tag)) {
-				return cmElement;
+				// The model may declare the same local name in several namespaces
+				if (namespace == null || namespace.equals(cmElement.getNamespace())) {
+					return cmElement;
+				}
+				if (sameLocalName == null) {
+					sameLocalName = cmElement;
+				}
 			}
 		}
-		return findElementInModelGroups(tag, namespace);
+		return sameLocalName != null ? sameLocalName : findElementInModelGroups(tag, namespace);
 	}
 
 	/**

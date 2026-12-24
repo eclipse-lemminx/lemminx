@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<xs:schema xmlns:xs="http://www.w3.org/2001/XMLSchema" targetNamespace="urn:test:other"
+	elementFormDefault="qualified">
+	<xs:element name="group">
+		<xs:complexType>
+			<xs:sequence>
+				<xs:element name="beta" type="xs:string" />
+			</xs:sequence>
+		</xs:complexType>
+	</xs:element>
+</xs:schema>

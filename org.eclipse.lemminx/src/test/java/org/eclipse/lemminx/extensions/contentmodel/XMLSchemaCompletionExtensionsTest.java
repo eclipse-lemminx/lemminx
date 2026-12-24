@@ -1844,4 +1844,17 @@ public class XMLSchemaCompletionExtensionsTest extends BaseFileTempTest {
 				c("load-on-startup", "<load-on-startup>$1</load-on-startup>$0", r(3, 1, 3, 1),
 						"load-on-startup"));
 	}
+
+	@Test
+	public void completionWithSameLocalNameInTwoNamespaces() throws BadLocationException {
+		String start = "<m:root xmlns:m=\"urn:test:main\" xmlns:o=\"urn:test:other\"\r\n" + //
+				"	xmlns:xsi=\"http://www.w3.org/2001/XMLSchema-instance\"\r\n" + //
+				"	xsi:schemaLocation=\"urn:test:main xsd/same-name-main.xsd\">\r\n";
+		String xml = start + "	<m:group>|</m:group><o:group></o:group>\r\n</m:root>";
+		testCompletionFor(xml, null, "src/test/resources/same-name.xml", 1 + 4 /* CDATA and Comments */,
+				new CompletionItem("m:alpha"));
+		xml = start + "	<m:group></m:group><o:group>|</o:group>\r\n</m:root>";
+		testCompletionFor(xml, null, "src/test/resources/same-name.xml", 1 + 4 /* CDATA and Comments */,
+				new CompletionItem("o:beta"));
+	}
 }
