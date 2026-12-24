@@ -20,8 +20,18 @@ import org.eclipse.jetty.server.handler.ResourceHandler;
 
 public class ModifiedResourceHandler extends ResourceHandler {
 
+	private final long responseDelay;
+
 	public ModifiedResourceHandler() {
+		this(0);
+	}
+
+	/**
+	 * @param responseDelay the milliseconds to wait before answering.
+	 */
+	public ModifiedResourceHandler(long responseDelay) {
 		super();
+		this.responseDelay = responseDelay;
 	}
 
 	@Override
@@ -34,6 +44,13 @@ public class ModifiedResourceHandler extends ResourceHandler {
 		if (userAgent != null && userAgent.startsWith("Java/1.")) {
 			response.sendError(HttpServletResponse.SC_FORBIDDEN, userAgent + " is not allowed");
 			return;
+		}
+		if (responseDelay > 0) {
+			try {
+				Thread.sleep(responseDelay);
+			} catch (InterruptedException e) {
+				Thread.currentThread().interrupt();
+			}
 		}
 		super.handle(target, baseRequest, request, response);
 	}
