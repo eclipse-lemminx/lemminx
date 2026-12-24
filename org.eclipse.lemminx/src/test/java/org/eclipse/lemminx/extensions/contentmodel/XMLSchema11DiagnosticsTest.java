@@ -282,6 +282,37 @@ public class XMLSchema11DiagnosticsTest extends AbstractCacheBasedTest {
 	}
 
 	@Test
+	public void simpleTypesOfVersion11() throws Exception {
+		// "+INF" is a valid xs:double only with XML Schema 1.1, in the documents and
+		// in the schemas
+		String xml = "<numbers xmlns:xsi=\"http://www.w3.org/2001/XMLSchema-instance\"\r\n" + //
+				"	xsi:noNamespaceSchemaLocation=\"src/test/resources/xsd/xsd11/simple-types.xsd\">\r\n" + //
+				"	<any>+INF</any>\r\n" + //
+				"	<infinite>+INF</infinite>\r\n" + //
+				"</numbers>";
+		testDiagnosticsFor(xml, settings(SchemaVersion.auto, false));
+	}
+
+	@Test
+	public void notationWithoutEnumerationOnAttribute() throws Exception {
+		String xml = "<image xmlns:xsi=\"http://www.w3.org/2001/XMLSchema-instance\"\r\n" + //
+				"	xsi:noNamespaceSchemaLocation=\"src/test/resources/xsd/xsd11/notation.xsd\"\r\n" + //
+				"	format=\"png\" />";
+		testDiagnosticsFor(xml, settings(SchemaVersion.auto, false),
+				d(2, 8, 2, 13, XMLSchemaErrorCode.cvc_datatype_valid_1_2_4), //
+				d(2, 8, 2, 13, XMLSchemaErrorCode.cvc_attribute_3));
+	}
+
+	@Test
+	public void notationWithoutEnumerationOnElement() throws Exception {
+		String xml = "<format xmlns:xsi=\"http://www.w3.org/2001/XMLSchema-instance\"\r\n" + //
+				"	xsi:noNamespaceSchemaLocation=\"src/test/resources/xsd/xsd11/notation.xsd\">png</format>";
+		testDiagnosticsFor(xml, settings(SchemaVersion.auto, false),
+				d(1, 75, 1, 78, XMLSchemaErrorCode.cvc_datatype_valid_1_2_4), //
+				d(1, 75, 1, 78, XMLSchemaErrorCode.cvc_type_3_1_3));
+	}
+
+	@Test
 	public void cachedGrammarsDependOnVersion() throws Exception {
 		XMLLanguageService xmlLanguageService = new XMLLanguageService();
 		String xml = String.format(INVALID_RANGE, "assert-without-vc.xsd");

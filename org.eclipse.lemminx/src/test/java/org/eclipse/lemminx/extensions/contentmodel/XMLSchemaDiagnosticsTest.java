@@ -24,15 +24,20 @@ import static org.eclipse.lemminx.XMLAssert.te;
 import static org.eclipse.lemminx.XMLAssert.teOp;
 import static org.eclipse.lemminx.XMLAssert.testCodeActionsFor;
 import static org.eclipse.lemminx.XMLAssert.testDiagnosticsFor;
+import static org.junit.jupiter.api.Assertions.assertEquals;
 
 import java.util.ArrayList;
 import java.util.Arrays;
+import java.util.List;
 
 import org.apache.xerces.impl.XMLEntityManager;
 import org.apache.xerces.util.URI.MalformedURIException;
 import org.eclipse.lemminx.AbstractCacheBasedTest;
 import org.eclipse.lemminx.XMLAssert;
 import org.eclipse.lemminx.commons.BadLocationException;
+import org.eclipse.lemminx.commons.TextDocument;
+import org.eclipse.lemminx.dom.DOMDocument;
+import org.eclipse.lemminx.dom.DOMParser;
 import org.eclipse.lemminx.extensions.contentmodel.participants.XMLSchemaErrorCode;
 import org.eclipse.lemminx.extensions.contentmodel.settings.ContentModelSettings;
 import org.eclipse.lemminx.extensions.contentmodel.settings.SchemaEnabled;
@@ -42,6 +47,7 @@ import org.eclipse.lemminx.settings.EnforceQuoteStyle;
 import org.eclipse.lemminx.settings.QuoteStyle;
 import org.eclipse.lemminx.settings.SharedSettings;
 import org.eclipse.lsp4j.CodeAction;
+import org.eclipse.lsp4j.CodeActionContext;
 import org.eclipse.lsp4j.Diagnostic;
 import org.eclipse.lsp4j.DiagnosticRelatedInformation;
 import org.eclipse.lsp4j.DiagnosticSeverity;
@@ -157,6 +163,79 @@ public class XMLSchemaDiagnosticsTest extends AbstractCacheBasedTest {
 		// With snippet support
 		testCodeActionsFor(xml, d, createSnippetEditSettings(),
 				caSnippet(d, sne(6, 30, 6, 30, " price=\"$1\"")));
+	}
+
+	@Test
+	public void cvc_complex_type_4_ns() throws Exception {
+		String xml = "<t:item xmlns:t=\"urn:test\" xmlns:xsi=\"http://www.w3.org/2001/XMLSchema-instance\"\r\n" + //
+				"	xsi:schemaLocation=\"urn:test src/test/resources/xsd/required-qualified-attr.xsd\" />";
+		Diagnostic d = d(0, 1, 0, 7, XMLSchemaErrorCode.cvc_complex_type_4_ns,
+				"Attribute 'id' of namespace 'urn:test' is missing from element 't:item'.\n\nCode:");
+		testDiagnosticsFor(xml, d);
+		// Without snippet support
+		testCodeActionsFor(xml, d, ca(d, te(1, 81, 1, 81, " t:id=\"\"")));
+		// With snippet support
+		testCodeActionsFor(xml, d, createSnippetEditSettings(),
+				caSnippet(d, sne(1, 81, 1, 81, " t:id=\"$1\"")));
+
+		// No quick fix without a prefix for the namespace of the attribute
+		xml = "<item xmlns=\"urn:test\" xmlns:xsi=\"http://www.w3.org/2001/XMLSchema-instance\"\r\n" + //
+				"	xsi:schemaLocation=\"urn:test src/test/resources/xsd/required-qualified-attr.xsd\" />";
+		d = d(0, 1, 0, 5, XMLSchemaErrorCode.cvc_complex_type_4_ns,
+				"Attribute 'id' of namespace 'urn:test' is missing from element 'item'.\n\nCode:");
+		testDiagnosticsFor(xml, d);
+		testCodeActionsFor(xml, d);
+
+		// The attribute written with another prefix of its namespace is not missing
+		xml = "<t:pair xmlns:t=\"urn:test\" xmlns:u=\"urn:test\" xmlns:xsi=\"http://www.w3.org/2001/XMLSchema-instance\"\r\n"
+				+ //
+				"	xsi:schemaLocation=\"urn:test src/test/resources/xsd/required-qualified-attr.xsd\" u:id=\"ok\" />";
+		d = d(0, 1, 0, 7, XMLSchemaErrorCode.cvc_complex_type_4_ns,
+				"Attribute 'code' of namespace 'urn:test' is missing from element 't:pair'.\n\nCode:");
+		testDiagnosticsFor(xml, d);
+		testCodeActionsFor(xml, d, ca(d, te(1, 91, 1, 91, " t:code=\"\"")));
+
+		// The xml prefix is never declared
+		xml = "<t:text xmlns:t=\"urn:test\" xmlns:xsi=\"http://www.w3.org/2001/XMLSchema-instance\"\r\n" + //
+				"	xsi:schemaLocation=\"urn:test src/test/resources/xsd/required-qualified-attr.xsd\" xml:lang=\"en\" />";
+		d = d(0, 1, 0, 7, XMLSchemaErrorCode.cvc_complex_type_4_ns,
+				"Attribute 'code' of namespace 'urn:test' is missing from element 't:text'.\n\nCode:");
+		testDiagnosticsFor(xml, d);
+		testCodeActionsFor(xml, d, ca(d, te(1, 95, 1, 95, " t:code=\"\"")));
+
+		// No quick fix when the prefix of the namespace is redeclared for another one
+		xml = "<p:list xmlns:p=\"urn:test\" xmlns:xsi=\"http://www.w3.org/2001/XMLSchema-instance\"\r\n" + //
+				"	xsi:schemaLocation=\"urn:test src/test/resources/xsd/required-qualified-attr.xsd\">\r\n" + //
+				"	<item xmlns=\"urn:test\" xmlns:p=\"urn:other\" />\r\n" + //
+				"</p:list>";
+		d = d(2, 2, 2, 6, XMLSchemaErrorCode.cvc_complex_type_4_ns,
+				"Attribute 'id' of namespace 'urn:test' is missing from element 'item'.\n\nCode:");
+		testDiagnosticsFor(xml, d);
+		testCodeActionsFor(xml, d);
+	}
+
+	@Test
+	public void cvc_complex_type_4_nsWithCvc_complex_type_4() throws Exception {
+		String xml = "<t:mixed xmlns:t=\"urn:test\" xmlns:xsi=\"http://www.w3.org/2001/XMLSchema-instance\"\r\n" + //
+				"	xsi:schemaLocation=\"urn:test src/test/resources/xsd/required-qualified-attr.xsd\" />";
+		Diagnostic d1 = d(0, 1, 0, 8, XMLSchemaErrorCode.cvc_complex_type_4_ns,
+				"Attribute 'id' of namespace 'urn:test' is missing from element 't:mixed'.\n\nCode:");
+		Diagnostic d2 = d(0, 1, 0, 8, XMLSchemaErrorCode.cvc_complex_type_4,
+				"Attribute 'name' is missing from element 't:mixed'.\n\nCode:");
+		testDiagnosticsFor(xml, d1, d2);
+		// The quick fix of each diagnostic inserts all the missing attributes
+		testCodeActionsFor(xml, d1, ca(d1, te(1, 81, 1, 81, " t:id=\"\" name=\"\"")));
+		testCodeActionsFor(xml, d2, ca(d2, te(1, 81, 1, 81, " t:id=\"\" name=\"\"")));
+
+		// so it's offered only once for the two diagnostics together
+		XMLLanguageService languageService = new XMLLanguageService();
+		DOMDocument document = DOMParser.getInstance().parse(new TextDocument(xml, "test.xml"),
+				languageService.getResolverExtensionManager());
+		languageService.setDocumentProvider(uri -> document);
+		List<CodeAction> codeActions = languageService.doCodeActions(new CodeActionContext(Arrays.asList(d1, d2)),
+				d1.getRange(), document, new SharedSettings(), () -> {
+				});
+		assertEquals(1, codeActions.size());
 	}
 
 	@Test
@@ -614,6 +693,25 @@ public class XMLSchemaDiagnosticsTest extends AbstractCacheBasedTest {
 				"</invoice>";
 		testDiagnosticsFor(xml, d(3, 8, 3, 26, XMLSchemaErrorCode.cvc_datatype_valid_1_2_1),
 				d(3, 8, 3, 26, XMLSchemaErrorCode.cvc_type_3_1_3));
+	}
+
+	@Test
+	public void undeclaredPrefix() throws Exception {
+		String xml = "<refs xmlns:xsi=\"http://www.w3.org/2001/XMLSchema-instance\"\r\n" + //
+				"	xsi:noNamespaceSchemaLocation=\"src/test/resources/xsd/qname.xsd\"\r\n" + //
+				"	main=\"a:x\">\r\n" + // <- error
+				"	<ref>b:y</ref>\r\n" + // <- error
+				// error on the type attribute of XMLSchema-instance only
+				"	<any note=\"c:z\" type=\"c:z\" xmlns:i=\"http://www.w3.org/2001/XMLSchema-instance\" i:type=\"c:z\" />\r\n"
+				+ //
+				"</refs>";
+		testDiagnosticsFor(xml, d(2, 6, 2, 11, XMLSchemaErrorCode.UndeclaredPrefix),
+				d(2, 6, 2, 11, XMLSchemaErrorCode.cvc_attribute_3),
+				d(3, 6, 3, 9, XMLSchemaErrorCode.UndeclaredPrefix),
+				d(3, 6, 3, 9, XMLSchemaErrorCode.cvc_type_3_1_3),
+				d(4, 87, 4, 92, XMLSchemaErrorCode.UndeclaredPrefix),
+				d(4, 87, 4, 92, XMLSchemaErrorCode.cvc_elt_4_1),
+				d(4, 87, 4, 92, XMLSchemaErrorCode.cvc_attribute_3));
 	}
 
 	@Test

@@ -14,6 +14,7 @@ package org.eclipse.lemminx.services.extensions.codeaction;
 import java.util.Collection;
 import java.util.Collections;
 import java.util.List;
+import java.util.Objects;
 import java.util.stream.Collectors;
 
 import org.eclipse.lemminx.commons.BadLocationException;
@@ -27,6 +28,7 @@ import org.eclipse.lemminx.extensions.contentmodel.model.CMAttributeDeclaration;
 import org.eclipse.lemminx.extensions.contentmodel.model.CMDocument;
 import org.eclipse.lemminx.extensions.contentmodel.model.CMElementDeclaration;
 import org.eclipse.lemminx.extensions.contentmodel.model.ContentModelManager;
+import org.eclipse.lemminx.utils.StringUtils;
 import org.eclipse.lsp4j.CodeAction;
 import org.eclipse.lsp4j.Diagnostic;
 import org.eclipse.lsp4j.Position;
@@ -111,7 +113,11 @@ public class InsertAttributeCodeAction implements ICodeActionParticipant {
 			CodeAction insertAction = CodeActionFactory.insert(
 					getCodeActionTitle(attributes), insertPosition, insertText,
 					document.getTextDocument(), diagnostic, snippetSupport);
-			codeActions.add(insertAction);
+			// diagnostics with different codes may lead to the same fix
+			if (codeActions.stream().noneMatch(codeAction -> insertAction.getTitle().equals(codeAction.getTitle())
+					&& Objects.equals(insertAction.getEdit(), codeAction.getEdit()))) {
+				codeActions.add(insertAction);
+			}
 		} catch (BadLocationException e) {
 			// Do nothing
 		}
@@ -220,7 +226,7 @@ public class InsertAttributeCodeAction implements ICodeActionParticipant {
 			if (elementDeclaration != null) {
 				List<CMAttributeDeclaration> requiredAttributes = elementDeclaration.getAttributes().stream()
 						.filter(CMAttributeDeclaration::isRequired)
-						.filter(cmAttr -> !element.hasAttribute(cmAttr.getLocalName()))
+						.filter(cmAttr -> canInsert(element, cmAttr))
 						.collect(Collectors.toList());
 				if (!requiredAttributes.isEmpty()) {
 					return requiredAttributes;
@@ -228,6 +234,28 @@ public class InsertAttributeCodeAction implements ICodeActionParticipant {
 			}
 		}
 		return Collections.emptyList();
+	}
+
+	private static boolean canInsert(DOMElement element, CMAttributeDeclaration cmAttr) {
+		String namespace = cmAttr.getNamespace();
+		if (StringUtils.isEmpty(namespace)) {
+			return !element.hasAttribute(cmAttr.getLocalName());
+		}
+		// a qualified attribute can't be written without a prefix
+		String prefix = element.getPrefix(namespace);
+		if (prefix == null) {
+			return false;
+		}
+		// the attribute may be written with any prefix of its namespace, and the
+		// xml prefix is never declared
+		for (DOMAttr attr : element.attributes()) {
+			String attrPrefix = attr.getPrefix();
+			if (attrPrefix != null && cmAttr.getLocalName().equals(attr.getLocalName())
+					&& (attrPrefix.equals(prefix) || namespace.equals(attr.getNamespaceURI()))) {
+				return false;
+			}
+		}
+		return true;
 	}
 
 	private static boolean codeActionAlreadyExists(List<CodeAction> codeActions, Diagnostic diagnostic) {

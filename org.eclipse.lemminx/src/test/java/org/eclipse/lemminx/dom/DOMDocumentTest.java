@@ -17,9 +17,11 @@ import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertNotNull;
 import static org.junit.jupiter.api.Assertions.assertNull;
+import static org.junit.jupiter.api.Assertions.assertTimeoutPreemptively;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import java.io.InputStream;
+import java.time.Duration;
 
 import javax.xml.xpath.XPath;
 import javax.xml.xpath.XPathConstants;
@@ -251,6 +253,45 @@ public class DOMDocumentTest {
 		assertEquals("camel", camel.getPrefix());
 		assertEquals("http://camel.apache.org/schema/spring", camel.getNamespaceURI());
 
+	}
+
+	@Test
+	public void prefixOfNamespaceInDeepElement() {
+		int depth = 60;
+		StringBuilder xml = new StringBuilder("<root xmlns=\"urn:default\" xmlns:p=\"urn:prefixed\">");
+		for (int i = 0; i < depth; i++) {
+			xml.append("<e>");
+		}
+		DOMDocument dom = DOMParser.getInstance().parse(xml.toString(), "test.xml", null);
+		DOMElement deepest = dom.getDocumentElement();
+		for (int i = 0; i < depth; i++) {
+			deepest = (DOMElement) deepest.getFirstChild();
+		}
+		DOMElement element = deepest;
+		assertEquals("p", element.getPrefix("urn:prefixed"));
+		assertEquals("xml", element.getPrefix("http://www.w3.org/XML/1998/namespace"));
+		// the ancestors must be visited once only
+		assertTimeoutPreemptively(Duration.ofSeconds(10), () -> {
+			assertNull(element.getPrefix("urn:default"));
+			assertNull(element.getPrefix("urn:unknown"));
+		});
+	}
+
+	@Test
+	public void prefixOfNamespaceWithRedeclaredPrefix() {
+		String xml = "<a xmlns:p=\"urn:x\" xmlns:q=\"urn:x\"><b xmlns:p=\"urn:y\"><c xmlns:q=\"urn:z\" /></b></a>";
+		DOMDocument dom = DOMParser.getInstance().parse(xml, "test.xml", null);
+		DOMElement a = dom.getDocumentElement();
+		DOMElement b = (DOMElement) a.getFirstChild();
+		DOMElement c = (DOMElement) b.getFirstChild();
+		assertEquals("p", a.getPrefix("urn:x"));
+		// p is the prefix of another namespace in b
+		assertEquals("q", b.getPrefix("urn:x"));
+		assertEquals("p", b.getPrefix("urn:y"));
+		// p and q are the prefixes of other namespaces in c
+		assertNull(c.getPrefix("urn:x"));
+		assertEquals("p", c.getPrefix("urn:y"));
+		assertEquals("q", c.getPrefix("urn:z"));
 	}
 
 	@Test
