@@ -349,6 +349,9 @@ public class XSDValidationExtensionsTest extends AbstractCacheBasedTest {
 				"	</xs:simpleType>\r\n" + //
 				"</xs:schema>";
 		testDiagnosticsFor(xml, d(2, 32, 2, 39, XSDErrorCode.src_resolve));
+		// Separated by a tab and a line break
+		xml = xml.replace("xs:int Unknown", "xs:int\tUnknown\r\nxs:string");
+		testDiagnosticsFor(xml, d(2, 32, 2, 39, XSDErrorCode.src_resolve));
 	}
 
 	@Test
