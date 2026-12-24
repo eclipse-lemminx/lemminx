@@ -1856,5 +1856,9 @@ public class XMLSchemaCompletionExtensionsTest extends BaseFileTempTest {
 		xml = start + "	<m:group></m:group><o:group>|</o:group>\r\n</m:root>";
 		testCompletionFor(xml, null, "src/test/resources/same-name.xml", 1 + 4 /* CDATA and Comments */,
 				new CompletionItem("o:beta"));
+		// The element of the other namespace is declared in a xs:group
+		xml = start + "	<m:group></m:group><o:group></o:group><o:entry>|</o:entry>\r\n</m:root>";
+		testCompletionFor(xml, null, "src/test/resources/same-name.xml", 1 + 4 /* CDATA and Comments */,
+				new CompletionItem("o:delta"));
 	}
 }

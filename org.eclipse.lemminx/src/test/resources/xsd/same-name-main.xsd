@@ -7,6 +7,14 @@
 			<xs:sequence>
 				<xs:element ref="m:group" />
 				<xs:element ref="o:group" />
+				<xs:group ref="o:entries" minOccurs="0" />
+			</xs:sequence>
+		</xs:complexType>
+	</xs:element>
+	<xs:element name="entry">
+		<xs:complexType>
+			<xs:sequence>
+				<xs:element name="gamma" type="xs:string" />
 			</xs:sequence>
 		</xs:complexType>
 	</xs:element>

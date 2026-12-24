@@ -8,4 +8,15 @@
 			</xs:sequence>
 		</xs:complexType>
 	</xs:element>
+	<xs:group name="entries">
+		<xs:sequence>
+			<xs:element name="entry">
+				<xs:complexType>
+					<xs:sequence>
+						<xs:element name="delta" type="xs:string" />
+					</xs:sequence>
+				</xs:complexType>
+			</xs:element>
+		</xs:sequence>
+	</xs:group>
 </xs:schema>

@@ -558,7 +558,8 @@ public class CMXSDDocument implements CMDocument, XSElementDeclHelper {
 				}
 			}
 		}
-		return sameLocalName != null ? sameLocalName : findElementInModelGroups(tag, namespace);
+		CMElementDeclaration inModelGroups = findElementInModelGroups(tag, namespace);
+		return inModelGroups != null ? inModelGroups : sameLocalName;
 	}
 
 	/**
