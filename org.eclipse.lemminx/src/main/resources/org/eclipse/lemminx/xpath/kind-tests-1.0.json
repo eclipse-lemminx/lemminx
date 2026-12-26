@@ -1,0 +1,23 @@
+[
+  {
+    "keyword": "node()",
+    "specUrl": "https://www.w3.org/TR/xpath-10/#NT-NodeType",
+    "description": "Matches any node regardless of type.\n`child::node()` selects all child nodes."
+  },
+  {
+    "keyword": "text()",
+    "specUrl": "https://www.w3.org/TR/xpath-10/#NT-NodeType",
+    "description": "Matches text nodes.\n`child::text()` selects all text node children."
+  },
+  {
+    "keyword": "comment()",
+    "specUrl": "https://www.w3.org/TR/xpath-10/#NT-NodeType",
+    "description": "Matches comment nodes.\n`child::comment()` selects all comment children."
+  },
+  {
+    "keyword": "processing-instruction()",
+    "snippet": "processing-instruction('${1:name}')",
+    "specUrl": "https://www.w3.org/TR/xpath-10/#NT-NodeType",
+    "description": "Matches processing-instruction nodes. The optional argument filters by PI target name.\n`processing-instruction('xml-stylesheet')`"
+  }
+]

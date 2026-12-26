@@ -26,6 +26,7 @@ import org.eclipse.lemminx.extensions.xsd.participants.XSDReferenceParticipant;
 import org.eclipse.lemminx.extensions.xsd.participants.XSDRenameParticipant;
 import org.eclipse.lemminx.extensions.xsd.participants.XSDTypeHierarchyParticipant;
 import org.eclipse.lemminx.extensions.xsd.participants.diagnostics.XSDDiagnosticsParticipant;
+import org.eclipse.lemminx.extensions.xsd.xpath.XSD11XPathContextProvider;
 import org.eclipse.lemminx.services.extensions.IDefinitionParticipant;
 import org.eclipse.lemminx.services.extensions.IDocumentLinkParticipant;
 import org.eclipse.lemminx.services.extensions.IHighlightingParticipant;
@@ -40,6 +41,7 @@ import org.eclipse.lemminx.services.extensions.diagnostics.IDiagnosticsParticipa
 import org.eclipse.lemminx.services.extensions.rename.IRenameParticipant;
 import org.eclipse.lemminx.services.extensions.save.ISaveContext;
 import org.eclipse.lemminx.utils.DOMUtils;
+import org.eclipse.lemminx.xpath.XPathContextManager;
 import org.eclipse.lsp4j.InitializeParams;
 
 /**
@@ -110,6 +112,8 @@ public class XSDPlugin implements IXMLExtension {
 		registry.registerTypeHierarchyParticipant(typeHierarchyParticipant);
 		registry.registerDocumentLinkParticipant(documentLinkParticipant);
 		registry.registerCodeActionParticipant(codeActionParticipant);
+		// Register XPath context provider so xs:assert/@test gets element/attr name completions
+		XPathContextManager.getOrCreate(registry).registerProvider(new XSD11XPathContextProvider());
 	}
 
 	@Override
