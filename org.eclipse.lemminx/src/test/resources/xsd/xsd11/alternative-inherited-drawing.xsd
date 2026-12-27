@@ -1,0 +1,21 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<xs:schema xmlns:xs="http://www.w3.org/2001/XMLSchema"
+	xmlns:vc="http://www.w3.org/2007/XMLSchema-versioning" vc:minVersion="1.1"
+	xmlns:s="urn:test:shapes" targetNamespace="urn:test:drawing" elementFormDefault="qualified">
+	<xs:import namespace="urn:test:shapes" schemaLocation="alternative-inherited-shapes.xsd" />
+	<xs:element name="drawing">
+		<xs:complexType>
+			<xs:sequence>
+				<xs:element name="group" maxOccurs="unbounded">
+					<xs:complexType>
+						<xs:sequence>
+							<xs:element ref="s:shape" maxOccurs="unbounded" />
+						</xs:sequence>
+						<xs:attribute name="kind" type="xs:string" inheritable="true" />
+					</xs:complexType>
+				</xs:element>
+			</xs:sequence>
+			<xs:attribute name="kind" type="xs:string" default="square" inheritable="true" />
+		</xs:complexType>
+	</xs:element>
+</xs:schema>
