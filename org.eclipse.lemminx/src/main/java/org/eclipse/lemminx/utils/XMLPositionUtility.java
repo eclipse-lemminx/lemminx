@@ -223,8 +223,8 @@ public class XMLPositionUtility {
 				}
 			}
 			if (match) {
-				boolean atStart = (i == valueStart) || text.charAt(i - 1) == ' ';
-				boolean atEnd = (i + tokenLen == valueEnd) || text.charAt(i + tokenLen) == ' ';
+				boolean atStart = (i == valueStart) || Character.isWhitespace(text.charAt(i - 1));
+				boolean atEnd = (i + tokenLen == valueEnd) || Character.isWhitespace(text.charAt(i + tokenLen));
 				if (atStart && atEnd) {
 					return createRange(i, i + tokenLen, document);
 				}
