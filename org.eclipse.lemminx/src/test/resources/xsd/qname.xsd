@@ -1,0 +1,12 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<xs:schema xmlns:xs="http://www.w3.org/2001/XMLSchema">
+	<xs:element name="refs">
+		<xs:complexType>
+			<xs:sequence>
+				<xs:element name="ref" type="xs:QName" minOccurs="0" maxOccurs="unbounded" />
+				<xs:element name="any" type="xs:anyType" minOccurs="0" />
+			</xs:sequence>
+			<xs:attribute name="main" type="xs:QName" />
+		</xs:complexType>
+	</xs:element>
+</xs:schema>

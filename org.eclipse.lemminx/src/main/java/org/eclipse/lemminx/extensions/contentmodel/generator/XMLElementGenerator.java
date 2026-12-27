@@ -378,6 +378,9 @@ public class XMLElementGenerator {
 				if (prefix == null) {
 					// Find the prefix from the DOM node
 					prefix = findPrefixFromDOMNode(namespace);
+					if (prefix == null && element != null) {
+						prefix = element.getPrefix(namespace);
+					}
 					if (prefix == null) {
 						// Find the prefix from the grammar
 						CMElementDeclaration owner = att.getOwnerElementDeclaration();

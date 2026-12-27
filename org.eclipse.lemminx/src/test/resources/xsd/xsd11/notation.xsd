@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<xs:schema xmlns:xs="http://www.w3.org/2001/XMLSchema"
+	xmlns:vc="http://www.w3.org/2007/XMLSchema-versioning" vc:minVersion="1.1">
+	<xs:notation name="png" public="image/png" />
+	<xs:element name="image">
+		<xs:complexType>
+			<xs:attribute name="format" type="xs:NOTATION" />
+		</xs:complexType>
+	</xs:element>
+	<xs:element name="format" type="xs:NOTATION" />
+</xs:schema>

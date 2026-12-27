@@ -85,6 +85,7 @@ public enum XMLSchemaErrorCode implements IXMLErrorCode {
 	cvc_complex_type_3_2_1("cvc-complex-type.3.2.1"), //
 	cvc_complex_type_3_2_2("cvc-complex-type.3.2.2"), //
 	cvc_complex_type_4("cvc-complex-type.4"), //
+	cvc_complex_type_4_ns("cvc-complex-type.4_ns"), //
 	cvc_complex_type_5_1("cvc-complex-type.5.1"), //
 	cvc_complex_type_5_2("cvc-complex-type.5.2"), //
 
@@ -93,6 +94,7 @@ public enum XMLSchemaErrorCode implements IXMLErrorCode {
 	cvc_datatype_valid_1_2_1("cvc-datatype-valid.1.2.1"), //
 	cvc_datatype_valid_1_2_2("cvc-datatype-valid.1.2.2"), //
 	cvc_datatype_valid_1_2_3("cvc-datatype-valid.1.2.3"), //
+	cvc_datatype_valid_1_2_4("cvc-datatype-valid.1.2.4"), //
 
 	// ---------- cvc-elt ----------
 
@@ -252,6 +254,7 @@ public enum XMLSchemaErrorCode implements IXMLErrorCode {
 			case cvc_complex_type_2_4_i:
 			case cvc_complex_type_2_4_j:
 			case cvc_complex_type_4:
+			case cvc_complex_type_4_ns:
 			case cvc_elt_1_a:
 			case cvc_elt_1_b:
 			case cvc_elt_2:
@@ -261,9 +264,18 @@ public enum XMLSchemaErrorCode implements IXMLErrorCode {
 			case cvc_type_2:
 			case cvc_type_3_1_2:
 			case src_element_3:
-			case UndeclaredPrefix:
 			case cos_element_consistent_4_a:
 				return XMLPositionUtility.selectStartTagName(offset, document);
+
+			case UndeclaredPrefix: {
+				Range told = selectValueToldByParser(arguments, offset, document);
+				if (told != null) {
+					return told;
+				}
+				// the parser doesn't tell the owner of the xsi:type values
+				Range range = selectXsiTypeValue(offset, document);
+				return range != null ? range : XMLPositionUtility.selectStartTagName(offset, document);
+			}
 
 			case cvc_assertion:
 			case cvc_assertion_failure_mesg: {
@@ -301,12 +313,8 @@ public enum XMLSchemaErrorCode implements IXMLErrorCode {
 
 			case cvc_elt_4_1:
 			case cvc_elt_4_2:
-			case cvc_elt_4_3: {
-				String xsiPrefix = document.getDocumentElement()
-						.getPrefix("http://www.w3.org/2001/XMLSchema-instance");
-				String attrName = (xsiPrefix != null && !xsiPrefix.isEmpty()) ? xsiPrefix + ":type" : "type";
-				return XMLPositionUtility.selectAttributeValueAt(attrName, offset, document);
-			}
+			case cvc_elt_4_3:
+				return selectXsiTypeValue(offset, document);
 
 			// ---------- Select xsi:nil attribute ----------
 
@@ -382,6 +390,7 @@ public enum XMLSchemaErrorCode implements IXMLErrorCode {
 			case cvc_datatype_valid_1_2_1:
 			case cvc_datatype_valid_1_2_2:
 			case cvc_datatype_valid_1_2_3:
+			case cvc_datatype_valid_1_2_4:
 			case cvc_enumeration_valid:
 			case cvc_fractionDigits_valid:
 			case cvc_length_valid:
@@ -543,7 +552,9 @@ public enum XMLSchemaErrorCode implements IXMLErrorCode {
 		ICodeActionParticipant removeAttributeCodeAction = new RemoveAttributeCodeAction();
 		codeActions.put(cvc_complex_type_5_1.getCode(), removeAttributeCodeAction);
 		codeActions.put(cvc_complex_type_5_2.getCode(), removeAttributeCodeAction);
-		codeActions.put(cvc_complex_type_4.getCode(), new cvc_complex_type_4CodeAction());
+		ICodeActionParticipant requiredAttributesCodeAction = new cvc_complex_type_4CodeAction();
+		codeActions.put(cvc_complex_type_4.getCode(), requiredAttributesCodeAction);
+		codeActions.put(cvc_complex_type_4_ns.getCode(), requiredAttributesCodeAction);
 		codeActions.put(cvc_elt_1_a.getCode(), new cvc_elt_1_aCodeAction());
 		codeActions.put(cvc_type_3_1_1.getCode(), new cvc_type_3_1_1CodeAction());
 		ICodeActionParticipant replaceAttributeValueCodeAction = new ReplaceAttributeValueCodeAction();
@@ -568,6 +579,20 @@ public enum XMLSchemaErrorCode implements IXMLErrorCode {
 		}
 		Range range = selectAttributeValueToldByParser(arguments, offset, document);
 		return range != null ? range : selectElementValue(offset, document);
+	}
+
+	private static Range selectXsiTypeValue(int offset, DOMDocument document) {
+		DOMNode element = document.findNodeAt(offset);
+		if (element != null && element.hasAttributes()) {
+			for (DOMAttr attr : element.attributes()) {
+				// the default namespace is not the one of the attributes without prefix
+				if ("type".equals(attr.getLocalName()) && attr.getPrefix() != null
+						&& "http://www.w3.org/2001/XMLSchema-instance".equals(attr.getNamespaceURI())) {
+					return XMLPositionUtility.selectAttributeValue(attr, false);
+				}
+			}
+		}
+		return null;
 	}
 
 	private static boolean tellsValueOwner(Object[] arguments) {

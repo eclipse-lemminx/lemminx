@@ -1,0 +1,38 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<xs:schema xmlns:xs="http://www.w3.org/2001/XMLSchema"
+	targetNamespace="urn:test" xmlns:t="urn:test" elementFormDefault="qualified">
+	<xs:import namespace="http://www.w3.org/XML/1998/namespace" schemaLocation="xml-namespace.xsd" />
+	<xs:attribute name="id" type="xs:string" />
+	<xs:element name="item">
+		<xs:complexType>
+			<xs:attribute ref="t:id" use="required" />
+			<xs:attribute name="name" type="xs:string" />
+		</xs:complexType>
+	</xs:element>
+	<xs:attribute name="code" type="xs:string" />
+	<xs:element name="pair">
+		<xs:complexType>
+			<xs:attribute ref="t:id" use="required" />
+			<xs:attribute ref="t:code" use="required" />
+		</xs:complexType>
+	</xs:element>
+	<xs:element name="text">
+		<xs:complexType>
+			<xs:attribute ref="xml:lang" use="required" />
+			<xs:attribute ref="t:code" use="required" />
+		</xs:complexType>
+	</xs:element>
+	<xs:element name="mixed">
+		<xs:complexType>
+			<xs:attribute ref="t:id" use="required" />
+			<xs:attribute name="name" type="xs:string" use="required" />
+		</xs:complexType>
+	</xs:element>
+	<xs:element name="list">
+		<xs:complexType>
+			<xs:sequence>
+				<xs:element ref="t:item" maxOccurs="unbounded" />
+			</xs:sequence>
+		</xs:complexType>
+	</xs:element>
+</xs:schema>
