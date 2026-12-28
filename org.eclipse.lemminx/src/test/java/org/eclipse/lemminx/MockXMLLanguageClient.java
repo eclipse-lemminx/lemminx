@@ -12,6 +12,7 @@
 package org.eclipse.lemminx;
 
 import java.util.ArrayList;
+import java.util.Collections;
 import java.util.List;
 import java.util.concurrent.CompletableFuture;
 import java.util.concurrent.TimeUnit;
@@ -44,7 +45,8 @@ public class MockXMLLanguageClient implements XMLLanguageClientAPI {
 	private final List<MessageParams> logMessages;
 
 	public MockXMLLanguageClient() {
-		publishDiagnostics = new ArrayList<>();
+		// The documents are validated in several threads
+		publishDiagnostics = Collections.synchronizedList(new ArrayList<>());
 		showMessages = new ArrayList<>();
 		logMessages = new ArrayList<>();
 		actionableNotifications = new ArrayList<>();

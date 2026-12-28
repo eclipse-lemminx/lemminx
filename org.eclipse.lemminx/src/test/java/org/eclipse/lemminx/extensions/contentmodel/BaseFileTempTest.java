@@ -41,12 +41,18 @@ public abstract class BaseFileTempTest extends AbstractCacheBasedTest {
 		updateFile(fileURI, contents);
 	}
 	protected static void updateFile(URI fileURI, String contents) throws IOException {
+		Path path = Paths.get(fileURI);
+		Instant previous = Files.exists(path) ? Files.getLastModifiedTime(path).toInstant() : null;
 		createFile(fileURI, contents);
 		// Set the last modified time 2 seconds into the future to ensure
 		// Files.getLastModifiedTime detects the change (filesystem timestamp
 		// resolution on macOS/Linux is 1 second).
-		Path path = Paths.get(fileURI);
-		Files.setLastModifiedTime(path, FileTime.from(Instant.now().plusSeconds(2)));
+		Instant time = Instant.now().plusSeconds(2);
+		if (previous != null && time.isBefore(previous.plusSeconds(1))) {
+			// Two updates within the same tick of the system clock
+			time = previous.plusSeconds(1);
+		}
+		Files.setLastModifiedTime(path, FileTime.from(time));
 	}
 
 	protected Path getTempDirPath() {

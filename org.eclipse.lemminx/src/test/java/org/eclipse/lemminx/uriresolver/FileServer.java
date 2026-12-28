@@ -52,8 +52,21 @@ public class FileServer {
 	 * @throws IOException
 	 */
 	public FileServer(Path baseDir) throws IOException {
+		this(baseDir, 0);
+	}
+
+	/**
+	 * Creates an http server on a random port, serving the <code>dir</code>
+	 * directory (relative to the current project) and waiting before answering:
+	 * for the tests which need the downloads to be still running.
+	 *
+	 * @param baseDir       the base directory.
+	 * @param responseDelay the milliseconds to wait before answering.
+	 * @throws IOException
+	 */
+	public FileServer(Path baseDir, long responseDelay) throws IOException {
 		Files.createDirectories(baseDir);
-		ResourceHandler resourceHandler = new ModifiedResourceHandler();
+		ResourceHandler resourceHandler = new ModifiedResourceHandler(responseDelay);
 		resourceHandler.setBaseResource(new PathResource(baseDir.toRealPath()));
 		resourceHandler.setDirectoriesListed(true);
 		serve(resourceHandler, new DefaultHandler());

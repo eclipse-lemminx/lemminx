@@ -966,6 +966,9 @@ public class XSIFormatterTest extends AbstractCacheBasedTest {
 		settings.getFormattingSettings().setInsertSpaces(true);
 		settings.getFormattingSettings().setTabSize(2);
 		settings.getFormattingSettings().setPreserveAttributeLineBreaks(true);
+		// Otherwise the XML Schemas are downloaded, and they may come while the cache
+		// is being cleared
+		settings.getFormattingSettings().setGrammarAwareFormatting(false);
 		return settings;
 	}
 }
