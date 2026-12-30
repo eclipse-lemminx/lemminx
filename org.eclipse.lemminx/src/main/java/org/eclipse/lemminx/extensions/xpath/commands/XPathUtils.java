@@ -33,7 +33,9 @@ public class XPathUtils {
 		GENERIC("generic", "incl. XMLNS"), //
 		INDEX("index", "by index"), //
 		VALUES("values", "by values"), //
-		NO_NAMESPACE("noNamespace", "excl. XMLNS");
+		NO_NAMESPACE("noNamespace", "excl. XMLNS"), //
+		NO_NAMESPACE_XPATH2("noNamespaceXPath2", "excl. XMLNS (XPath 2.0+)"), //
+		GENERIC_XPATH3("genericXPath3", "incl. XMLNS (XPath 3.0+)");
 
 		private final String kind;
 		private final String label;
@@ -66,6 +68,12 @@ public class XPathUtils {
 			if (kind == XPathKind.NO_NAMESPACE) {
 				// - <book id="" /> --> @*[local-name()='id']
 				xpath.append("/@*[local-name()='" + attr.getLocalName() + "']");
+			} else if (kind == XPathKind.NO_NAMESPACE_XPATH2) {
+				// - <book id="" /> --> @*:id
+				xpath.append("/@*:" + attr.getLocalName());
+			} else if (kind == XPathKind.GENERIC_XPATH3) {
+				// - <book lib:id="" /> --> @Q{http://example.com}id
+				xpath.append("/@" + getQualifiedName(attr));
 			} else {
 				// - <book id="" /> --> @id
 				xpath.append("/@" + attr.getNodeName());
@@ -75,7 +83,13 @@ public class XPathUtils {
 		while (node != null) {
 			if (node.isElement()) {
 				String step;
-				if (kind == XPathKind.NO_NAMESPACE || isInDefaultNamespace(node)) {
+				if (kind == XPathKind.NO_NAMESPACE_XPATH2) {
+					// - <lib:book /> --> *:book
+					step = "/*:" + node.getLocalName();
+				} else if (kind == XPathKind.GENERIC_XPATH3) {
+					// - <lib:book /> --> Q{http://example.com}book
+					step = "/" + getQualifiedName(node);
+				} else if (kind == XPathKind.NO_NAMESPACE || isInDefaultNamespace(node)) {
 					// - <lib:book /> --> *[local-name()='book']
 					// - <book xmlns="http://example.com" /> --> *[local-name()='book']
 					step = "/*[local-name()='" + node.getLocalName() + "']";
@@ -98,6 +112,16 @@ public class XPathUtils {
 			node = node.getParentNode();
 		}
 		return xpath.toString();
+	}
+
+	private static String getQualifiedName(DOMNode node) {
+		// The default namespace doesn't apply to attributes
+		if ((node.isAttribute() && node.getPrefix() == null) || StringUtils.isEmpty(node.getNamespaceURI())) {
+			// - <book id="" /> --> book, id
+			return node.getNodeName();
+		}
+		// - <lib:book /> --> Q{http://example.com}book
+		return "Q{" + unescapeXml(node.getNamespaceURI()) + "}" + node.getLocalName();
 	}
 
 	private static String getIndex(DOMNode element) {

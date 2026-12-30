@@ -162,6 +162,51 @@ public class XPathUtilsTest {
 		assertXPath(xml, XPathKind.VALUES, "/library[@name='city']/book");
 	}
 
+	@Test
+	public void noNamespaceXPath2() {
+		String xml = "<lib:library xmlns:lib=\"http://example.com/library\">\r\n" + //
+				"	<lib:book>Mati|lda</lib:book>\r\n" + //
+				"</lib:library>";
+		assertXPath(xml, XPathKind.NO_NAMESPACE_XPATH2, "/*:library/*:book");
+	}
+
+	@Test
+	public void genericXPath3() {
+		String xml = "<lib:library xmlns:lib=\"http://example.com/library\">\r\n" + //
+				"	<lib:book>Mati|lda</lib:book>\r\n" + //
+				"</lib:library>";
+		assertXPath(xml, XPathKind.GENERIC_XPATH3,
+				"/Q{http://example.com/library}library/Q{http://example.com/library}book");
+	}
+
+	@Test
+	public void genericXPath3WithDefaultNamespace() {
+		String xml = "<library xmlns=\"http://example.com/library\">\r\n" + //
+				"	<book id=\"mati|lda\">Matilda</book>\r\n" + //
+				"</library>";
+		assertXPath(xml, XPathKind.GENERIC_XPATH3,
+				"/Q{http://example.com/library}library/Q{http://example.com/library}book/@id");
+	}
+
+	@Test
+	public void genericXPath3WithoutNamespace() {
+		assertXPath(XML, XPathKind.GENERIC_XPATH3, "/library/book");
+	}
+
+	@Test
+	public void genericXPath3WithAttributePrefix() {
+		String xml = "<library xmlns:lib=\"http://example.com/library\">\r\n" + //
+				"	<book lib:id=\"mati|lda\">Matilda</book>\r\n" + //
+				"</library>";
+		assertXPath(xml, XPathKind.GENERIC_XPATH3, "/library/book/@Q{http://example.com/library}id");
+	}
+
+	@Test
+	public void genericXPath3WithEntity() {
+		String xml = "<lib:libr|ary xmlns:lib=\"http://example.com?a=1&amp;b=2\" />";
+		assertXPath(xml, XPathKind.GENERIC_XPATH3, "/Q{http://example.com?a=1&b=2}library");
+	}
+
 	private static void assertXPath(String xml, XPathKind kind, String expected) {
 		int offset = xml.indexOf('|');
 		xml = xml.substring(0, offset) + xml.substring(offset + 1);

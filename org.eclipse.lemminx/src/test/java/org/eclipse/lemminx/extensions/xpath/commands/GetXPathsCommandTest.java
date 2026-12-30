@@ -37,7 +37,9 @@ public class GetXPathsCommandTest {
 				"/library", //
 				"/library", //
 				"/library", //
-				"/*[local-name()='library']");
+				"/*[local-name()='library']", //
+				"/*:library", //
+				"/library");
 	}
 
 	@Test
@@ -50,7 +52,9 @@ public class GetXPathsCommandTest {
 				"/library/book", //
 				"/library/book[2]", //
 				"/library/book[@id='matilda']", //
-				"/*[local-name()='library']/*[local-name()='book']");
+				"/*[local-name()='library']/*[local-name()='book']", //
+				"/*:library/*:book", //
+				"/library/book");
 	}
 
 	@Test
@@ -64,7 +68,9 @@ public class GetXPathsCommandTest {
 				"/library/name", //
 				"/library/name", //
 				"/library/name", //
-				"/*[local-name()='library']/*[local-name()='name']");
+				"/*[local-name()='library']/*[local-name()='name']", //
+				"/*:library/*:name", //
+				"/library/name");
 	}
 
 	@Test
@@ -76,7 +82,9 @@ public class GetXPathsCommandTest {
 				"/library/book/@id", //
 				"/library/book/@id", //
 				"/library/book[@id='matilda']/@id", //
-				"/*[local-name()='library']/*[local-name()='book']/@*[local-name()='id']");
+				"/*[local-name()='library']/*[local-name()='book']/@*[local-name()='id']", //
+				"/*:library/*:book/@*:id", //
+				"/library/book/@id");
 	}
 
 	@Test
@@ -86,7 +94,9 @@ public class GetXPathsCommandTest {
 				"/library", //
 				"/library", //
 				"/library", //
-				"/*[local-name()='library']");
+				"/*[local-name()='library']", //
+				"/*:library", //
+				"/library");
 	}
 
 	@Test
@@ -96,7 +106,9 @@ public class GetXPathsCommandTest {
 				"/library/@xmlnsHint", //
 				"/library/@xmlnsHint", //
 				"/library[@xmlnsHint='city']/@xmlnsHint", //
-				"/*[local-name()='library']/@*[local-name()='xmlnsHint']");
+				"/*[local-name()='library']/@*[local-name()='xmlnsHint']", //
+				"/*:library/@*:xmlnsHint", //
+				"/library/@xmlnsHint");
 	}
 
 	@Test
@@ -110,9 +122,10 @@ public class GetXPathsCommandTest {
 	public void kindsAndLabels() throws Exception {
 		String xml = "<libr|ary />";
 		List<XPathItem> items = executeCommand(xml);
-		assertEquals(Arrays.asList("generic", "index", "values", "noNamespace"), //
+		assertEquals(Arrays.asList("generic", "index", "values", "noNamespace", "noNamespaceXPath2", "genericXPath3"), //
 				items.stream().map(XPathItem::getKind).collect(Collectors.toList()));
-		assertEquals(Arrays.asList("incl. XMLNS", "by index", "by values", "excl. XMLNS"), //
+		assertEquals(Arrays.asList("incl. XMLNS", "by index", "by values", "excl. XMLNS", "excl. XMLNS (XPath 2.0+)",
+				"incl. XMLNS (XPath 3.0+)"), //
 				items.stream().map(XPathItem::getLabel).collect(Collectors.toList()));
 	}
 
