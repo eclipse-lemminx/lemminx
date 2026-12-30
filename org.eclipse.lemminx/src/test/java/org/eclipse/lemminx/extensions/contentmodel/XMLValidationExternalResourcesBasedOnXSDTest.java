@@ -35,6 +35,10 @@ import org.junit.jupiter.api.Test;
 /**
  * XML validation based on XSD with external download.
  *
+ * <p>
+ * The download problem tests expect the connection to be refused: they use port 1
+ * (tcpmux), a privileged port that practically nothing listens on.
+ * </p>
  */
 public class XMLValidationExternalResourcesBasedOnXSDTest extends AbstractCacheBasedTest {
 
@@ -52,13 +56,13 @@ public class XMLValidationExternalResourcesBasedOnXSDTest extends AbstractCacheB
 
 		String xml = "<root-element\r\n" + //
 				"	xmlns:xsi=\"http://www.w3.org/2001/XMLSchema-instance\"\r\n" + //
-				"	xsi:noNamespaceSchemaLocation=\"http://localhost:8080/sample.xsd\">\r\n" + //
+				"	xsi:noNamespaceSchemaLocation=\"http://localhost:1/sample.xsd\">\r\n" + //
 				"	\r\n" + //
 				"</root-element>";
 
 		String fileURI = "test.xml";
 		// Downloading...
-		Diagnostic d = new Diagnostic(r(2, 32, 2, 64), "Downloading external resources is disabled.",
+		Diagnostic d = new Diagnostic(r(2, 32, 2, 61), "Downloading external resources is disabled.",
 				DiagnosticSeverity.Error, "xml", ExternalResourceErrorCode.DownloadResourceDisabled.getCode());
 
 		// Test diagnostics
@@ -69,7 +73,7 @@ public class XMLValidationExternalResourcesBasedOnXSDTest extends AbstractCacheB
 		// Test code action
 		testCodeActionsFor(xml, fileURI, d, //
 				ca(d, DownloadDisabledResourceCodeAction.createDownloadCommand(
-						"Force download of 'http://localhost:8080/sample.xsd'.", "http://localhost:8080/sample.xsd",
+						"Force download of 'http://localhost:1/sample.xsd'.", "http://localhost:1/sample.xsd",
 						fileURI)));
 	}
 
@@ -83,16 +87,16 @@ public class XMLValidationExternalResourcesBasedOnXSDTest extends AbstractCacheB
 
 		String xml = "<root-element\r\n" + //
 				"	xmlns:xsi=\"http://www.w3.org/2001/XMLSchema-instance\"\r\n" + //
-				"	xsi:noNamespaceSchemaLocation=\"http://localhost:8080/sample.xsd\">\r\n" + //
+				"	xsi:noNamespaceSchemaLocation=\"http://localhost:1/sample.xsd\">\r\n" + //
 				"	\r\n" + //
 				"</root-element>";
 
-		String xsdCachePath = CacheResourcesManager.getResourceCachePath("http://localhost:8080/sample.xsd").toString();
+		String xsdCachePath = CacheResourcesManager.getResourceCachePath("http://localhost:1/sample.xsd").toString();
 		String fileURI = "test.xml";
 		// Downloading...
 		XMLAssert.testPublishDiagnosticsFor(xml, fileURI, validation, ls, pd(fileURI,
-				new Diagnostic(r(2, 32, 2, 64),
-						"The resource 'http://localhost:8080/sample.xsd' is downloading in the cache path '"
+				new Diagnostic(r(2, 32, 2, 61),
+						"The resource 'http://localhost:1/sample.xsd' is downloading in the cache path '"
 								+ xsdCachePath + "'.",
 						DiagnosticSeverity.Information, "xml", ExternalResourceErrorCode.DownloadingResource.getCode()),
 				new Diagnostic(r(0, 1, 0, 13), "cvc-elt.1.a: Cannot find the declaration of element 'root-element'.",
@@ -102,8 +106,8 @@ public class XMLValidationExternalResourcesBasedOnXSDTest extends AbstractCacheB
 
 		// Downloaded error
 		XMLAssert.testPublishDiagnosticsFor(xml, fileURI, validation, ls, pd(fileURI,
-				new Diagnostic(r(2, 32, 2, 64),
-						"Error while downloading 'http://localhost:8080/sample.xsd' to '" + xsdCachePath
+				new Diagnostic(r(2, 32, 2, 61),
+						"Error while downloading 'http://localhost:1/sample.xsd' to '" + xsdCachePath
 								+ "' : '[java.net.ConnectException] Connection refused'.",
 						DiagnosticSeverity.Error, "xml", ExternalResourceErrorCode.DownloadProblem.getCode()),
 				new Diagnostic(r(0, 1, 0, 13), "cvc-elt.1.a: Cannot find the declaration of element 'root-element'.",
@@ -125,13 +129,13 @@ public class XMLValidationExternalResourcesBasedOnXSDTest extends AbstractCacheB
 		String xml = "<root-element xmlns=\"https://github.com/eclipse/lemminx\"\r\n" + //
 				"	xmlns:xsi=\"http://www.w3.org/2001/XMLSchema-instance\"\r\n" + //
 				"	xsi:schemaLocation=\"\r\n" + //
-				"		https://github.com/eclipse/lemminx http://localhost:8080/sample.xsd\">\r\n" + //
+				"		https://github.com/eclipse/lemminx http://localhost:1/sample.xsd\">\r\n" + //
 				"	\r\n" + //
 				"</root-element>";
 
 		String fileURI = "test.xml";
 		// Downloading...
-		Diagnostic d = new Diagnostic(r(3, 37, 3, 69), "Downloading external resources is disabled.",
+		Diagnostic d = new Diagnostic(r(3, 37, 3, 66), "Downloading external resources is disabled.",
 				DiagnosticSeverity.Error, "xml", ExternalResourceErrorCode.DownloadResourceDisabled.getCode());
 
 		// Test diagnostics
@@ -142,7 +146,7 @@ public class XMLValidationExternalResourcesBasedOnXSDTest extends AbstractCacheB
 		// Test code action
 		testCodeActionsFor(xml, fileURI, d, //
 				ca(d, DownloadDisabledResourceCodeAction.createDownloadCommand(
-						"Force download of 'http://localhost:8080/sample.xsd'.", "http://localhost:8080/sample.xsd",
+						"Force download of 'http://localhost:1/sample.xsd'.", "http://localhost:1/sample.xsd",
 						fileURI)));
 	}
 
@@ -324,16 +328,16 @@ public class XMLValidationExternalResourcesBasedOnXSDTest extends AbstractCacheB
 		String xml = "<root-element xmlns=\"https://github.com/eclipse/lemminx\"\r\n" + //
 				"	xmlns:xsi=\"http://www.w3.org/2001/XMLSchema-instance\"\r\n" + //
 				"	xsi:schemaLocation=\"\r\n" + //
-				"		https://github.com/eclipse/lemminx http://localhost:8080/sample.xsd\">\r\n" + //
+				"		https://github.com/eclipse/lemminx http://localhost:1/sample.xsd\">\r\n" + //
 				"	\r\n" + //
 				"</root-element>";
 
-		String xsdCachePath = CacheResourcesManager.getResourceCachePath("http://localhost:8080/sample.xsd").toString();
+		String xsdCachePath = CacheResourcesManager.getResourceCachePath("http://localhost:1/sample.xsd").toString();
 		String fileURI = "test.xml";
 		// Downloading...
 		XMLAssert.testPublishDiagnosticsFor(xml, fileURI, validation, ls, pd(fileURI,
-				new Diagnostic(r(3, 37, 3, 69),
-						"The resource 'http://localhost:8080/sample.xsd' is downloading in the cache path '"
+				new Diagnostic(r(3, 37, 3, 66),
+						"The resource 'http://localhost:1/sample.xsd' is downloading in the cache path '"
 								+ xsdCachePath + "'.",
 						DiagnosticSeverity.Information, "xml", ExternalResourceErrorCode.DownloadingResource.getCode()),
 				new Diagnostic(r(0, 1, 0, 13), "cvc-elt.1.a: Cannot find the declaration of element 'root-element'.",
@@ -343,8 +347,8 @@ public class XMLValidationExternalResourcesBasedOnXSDTest extends AbstractCacheB
 
 		// Downloaded error
 		XMLAssert.testPublishDiagnosticsFor(xml, fileURI, validation, ls, pd(fileURI,
-				new Diagnostic(r(3, 37, 3, 69),
-						"Error while downloading 'http://localhost:8080/sample.xsd' to '" + xsdCachePath
+				new Diagnostic(r(3, 37, 3, 66),
+						"Error while downloading 'http://localhost:1/sample.xsd' to '" + xsdCachePath
 								+ "' : '[java.net.ConnectException] Connection refused'.",
 						DiagnosticSeverity.Error, "xml", ExternalResourceErrorCode.DownloadProblem.getCode()),
 				new Diagnostic(r(0, 1, 0, 13), "cvc-elt.1.a: Cannot find the declaration of element 'root-element'.",

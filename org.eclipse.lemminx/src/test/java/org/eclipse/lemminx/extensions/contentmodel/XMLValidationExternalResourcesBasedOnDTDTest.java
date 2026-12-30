@@ -33,6 +33,10 @@ import org.junit.jupiter.api.Test;
 /**
  * XML validation based on DTD with external download.
  *
+ * <p>
+ * The download problem tests expect the connection to be refused: they use port 1
+ * (tcpmux), a privileged port that practically nothing listens on.
+ * </p>
  */
 public class XMLValidationExternalResourcesBasedOnDTDTest extends AbstractCacheBasedTest {
 
@@ -48,13 +52,13 @@ public class XMLValidationExternalResourcesBasedOnDTDTest extends AbstractCacheB
 		ContentModelManager contentModelManager = ls.getComponent(ContentModelManager.class);
 		contentModelManager.setDownloadExternalResources(false);
 
-		String xml = "<!DOCTYPE root-element PUBLIC \"public-id\" \"http://localhost:8080/sample.dtd\">\r\n" + //
+		String xml = "<!DOCTYPE root-element PUBLIC \"public-id\" \"http://localhost:1/sample.dtd\">\r\n" + //
 				"<root-element>\r\n" + //
 				"</root-element>";
 
 		String fileURI = "test.xml";
 		// Downloading...
-		Diagnostic d = new Diagnostic(r(0, 43, 0, 75), "Downloading external resources is disabled.",
+		Diagnostic d = new Diagnostic(r(0, 43, 0, 72), "Downloading external resources is disabled.",
 				DiagnosticSeverity.Error, "xml", ExternalResourceErrorCode.DownloadResourceDisabled.getCode());
 
 		// Test diagnostics
@@ -65,7 +69,7 @@ public class XMLValidationExternalResourcesBasedOnDTDTest extends AbstractCacheB
 		// Test code action
 		testCodeActionsFor(xml, fileURI, d, //
 				ca(d, DownloadDisabledResourceCodeAction.createDownloadCommand(
-						"Force download of 'http://localhost:8080/sample.dtd'.", "http://localhost:8080/sample.dtd",
+						"Force download of 'http://localhost:1/sample.dtd'.", "http://localhost:1/sample.dtd",
 						fileURI)));
 	}
 
@@ -77,17 +81,17 @@ public class XMLValidationExternalResourcesBasedOnDTDTest extends AbstractCacheB
 
 		XMLLanguageService ls = new XMLLanguageService();
 
-		String xml = "<!DOCTYPE root-element PUBLIC \"public-id\" \"http://localhost:8080/sample.dtd\">\r\n" + //
+		String xml = "<!DOCTYPE root-element PUBLIC \"public-id\" \"http://localhost:1/sample.dtd\">\r\n" + //
 				"<root-element>\r\n" + //
 				"</root-element>";
 
-		String dtdCachePath = CacheResourcesManager.getResourceCachePath("http://localhost:8080/sample.dtd").toString();
+		String dtdCachePath = CacheResourcesManager.getResourceCachePath("http://localhost:1/sample.dtd").toString();
 		String fileURI = "test.xml";
 		// Downloading...
 		XMLAssert.testPublishDiagnosticsFor(xml, fileURI, validation, ls,
 				pd(fileURI,
-						new Diagnostic(r(0, 43, 0, 75),
-								"The resource 'http://localhost:8080/sample.dtd' is downloading in the cache path '"
+						new Diagnostic(r(0, 43, 0, 72),
+								"The resource 'http://localhost:1/sample.dtd' is downloading in the cache path '"
 										+ dtdCachePath + "'.",
 								DiagnosticSeverity.Information, "xml",
 								ExternalResourceErrorCode.DownloadingResource.getCode()),
@@ -99,8 +103,8 @@ public class XMLValidationExternalResourcesBasedOnDTDTest extends AbstractCacheB
 		// Downloaded error
 		XMLAssert.testPublishDiagnosticsFor(xml, fileURI, validation, ls,
 				pd(fileURI,
-						new Diagnostic(r(0, 43, 0, 75),
-								"Error while downloading 'http://localhost:8080/sample.dtd' to '" + dtdCachePath
+						new Diagnostic(r(0, 43, 0, 72),
+								"Error while downloading 'http://localhost:1/sample.dtd' to '" + dtdCachePath
 										+ "' : '[java.net.ConnectException] Connection refused'.",
 								DiagnosticSeverity.Error, "xml", ExternalResourceErrorCode.DownloadProblem.getCode()),
 						new Diagnostic(r(1, 1, 1, 13), "Element type \"root-element\" must be declared.",
@@ -121,7 +125,7 @@ public class XMLValidationExternalResourcesBasedOnDTDTest extends AbstractCacheB
 
 		String xml = "<!DOCTYPE root-element [\r\n" + //
 				"	<!ELEMENT root-element (#PCDATA)>\r\n" + //
-				"	<!ENTITY % entity-name SYSTEM \"http://localhost:8080/sample.dtd\">\r\n" + //
+				"	<!ENTITY % entity-name SYSTEM \"http://localhost:1/sample.dtd\">\r\n" + //
 				"	%entity-name;\r\n" + //
 				"]>\r\n" + //
 				"<root-element>\r\n" + //
@@ -130,7 +134,7 @@ public class XMLValidationExternalResourcesBasedOnDTDTest extends AbstractCacheB
 
 		String fileURI = "test.xml";
 		// Downloading...
-		Diagnostic d = new Diagnostic(r(2, 32, 2, 64), "Downloading external resources is disabled.",
+		Diagnostic d = new Diagnostic(r(2, 32, 2, 61), "Downloading external resources is disabled.",
 				DiagnosticSeverity.Error, "xml", ExternalResourceErrorCode.DownloadResourceDisabled.getCode());
 
 		// Test diagnostics
@@ -141,7 +145,7 @@ public class XMLValidationExternalResourcesBasedOnDTDTest extends AbstractCacheB
 		// Test code action
 		testCodeActionsFor(xml, fileURI, d, //
 				ca(d, DownloadDisabledResourceCodeAction.createDownloadCommand(
-						"Force download of 'http://localhost:8080/sample.dtd'.", "http://localhost:8080/sample.dtd",
+						"Force download of 'http://localhost:1/sample.dtd'.", "http://localhost:1/sample.dtd",
 						fileURI)));
 	}
 
@@ -155,20 +159,20 @@ public class XMLValidationExternalResourcesBasedOnDTDTest extends AbstractCacheB
 
 		String xml = "<!DOCTYPE root-element [\r\n" + //
 				"	<!ELEMENT root-element (#PCDATA)>\r\n" + //
-				"	<!ENTITY % entity-name SYSTEM \"http://localhost:8080/sample.dtd\">\r\n" + //
+				"	<!ENTITY % entity-name SYSTEM \"http://localhost:1/sample.dtd\">\r\n" + //
 				"	%entity-name;\r\n" + //
 				"]>\r\n" + //
 				"<root-element>\r\n" + //
 				"	&abcd;\r\n" + //
 				"</root-element>";
 
-		String dtdCachePath = CacheResourcesManager.getResourceCachePath("http://localhost:8080/sample.dtd").toString();
+		String dtdCachePath = CacheResourcesManager.getResourceCachePath("http://localhost:1/sample.dtd").toString();
 		String fileURI = "test.xml";
 		// Downloading...
 		XMLAssert.testPublishDiagnosticsFor(xml, fileURI, validation, ls,
 				pd(fileURI,
-						new Diagnostic(r(2, 32, 2, 64),
-								"The resource 'http://localhost:8080/sample.dtd' is downloading in the cache path '"
+						new Diagnostic(r(2, 32, 2, 61),
+								"The resource 'http://localhost:1/sample.dtd' is downloading in the cache path '"
 										+ dtdCachePath + "'.",
 								DiagnosticSeverity.Information, "xml",
 								ExternalResourceErrorCode.DownloadingResource.getCode()),
@@ -180,8 +184,8 @@ public class XMLValidationExternalResourcesBasedOnDTDTest extends AbstractCacheB
 		// Downloaded error
 		XMLAssert.testPublishDiagnosticsFor(xml, fileURI, validation, ls,
 				pd(fileURI,
-						new Diagnostic(r(2, 32, 2, 64),
-								"Error while downloading 'http://localhost:8080/sample.dtd' to '" + dtdCachePath
+						new Diagnostic(r(2, 32, 2, 61),
+								"Error while downloading 'http://localhost:1/sample.dtd' to '" + dtdCachePath
 										+ "' : '[java.net.ConnectException] Connection refused'.",
 								DiagnosticSeverity.Error, "xml", ExternalResourceErrorCode.DownloadProblem.getCode()),
 						new Diagnostic(r(6, 1, 6, 7), "The entity \"abcd\" was referenced, but not declared.",
