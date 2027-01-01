@@ -1,0 +1,232 @@
+[
+  {
+    "keyword": "xs:string",
+    "specUrl": "https://www.w3.org/TR/xmlschema-2/#string",
+    "description": "Represents a string of characters.\n`$x cast as xs:string`"
+  },
+  {
+    "keyword": "xs:integer",
+    "specUrl": "https://www.w3.org/TR/xmlschema-2/#integer",
+    "description": "Represents an integer number (derived from xs:decimal).\n`$x cast as xs:integer`"
+  },
+  {
+    "keyword": "xs:decimal",
+    "specUrl": "https://www.w3.org/TR/xmlschema-2/#decimal",
+    "description": "Represents an arbitrary-precision decimal number.\n`$x cast as xs:decimal`"
+  },
+  {
+    "keyword": "xs:float",
+    "specUrl": "https://www.w3.org/TR/xmlschema-2/#float",
+    "description": "Represents a 32-bit IEEE 754 single-precision floating-point number.\n`$x cast as xs:float`"
+  },
+  {
+    "keyword": "xs:double",
+    "specUrl": "https://www.w3.org/TR/xmlschema-2/#double",
+    "description": "Represents a 64-bit IEEE 754 floating-point number.\n`$x cast as xs:double`"
+  },
+  {
+    "keyword": "xs:boolean",
+    "specUrl": "https://www.w3.org/TR/xmlschema-2/#boolean",
+    "description": "Represents a boolean value (`true` or `false`).\n`$x cast as xs:boolean`"
+  },
+  {
+    "keyword": "xs:date",
+    "specUrl": "https://www.w3.org/TR/xmlschema-2/#date",
+    "description": "Represents a calendar date in ISO 8601 format.\n`xs:date('2024-01-15')`"
+  },
+  {
+    "keyword": "xs:dateTime",
+    "specUrl": "https://www.w3.org/TR/xmlschema-2/#dateTime",
+    "description": "Represents a date combined with a time of day.\n`xs:dateTime('2024-01-15T10:30:00')`"
+  },
+  {
+    "keyword": "xs:time",
+    "specUrl": "https://www.w3.org/TR/xmlschema-2/#time",
+    "description": "Represents a time of day.\n`xs:time('10:30:00')`"
+  },
+  {
+    "keyword": "xs:duration",
+    "specUrl": "https://www.w3.org/TR/xmlschema-2/#duration",
+    "description": "Represents a duration of time.\n`xs:duration('P1Y2M3DT4H5M6S')`"
+  },
+  {
+    "keyword": "xs:gYearMonth",
+    "specUrl": "https://www.w3.org/TR/xmlschema-2/#gYearMonth",
+    "description": "Represents a Gregorian year and month (e.g. `2024-01`).\n`xs:gYearMonth('2024-01')`"
+  },
+  {
+    "keyword": "xs:gYear",
+    "specUrl": "https://www.w3.org/TR/xmlschema-2/#gYear",
+    "description": "Represents a Gregorian year (e.g. `2024`).\n`xs:gYear('2024')`"
+  },
+  {
+    "keyword": "xs:gMonthDay",
+    "specUrl": "https://www.w3.org/TR/xmlschema-2/#gMonthDay",
+    "description": "Represents a Gregorian month and day (e.g. `--12-25`).\n`xs:gMonthDay('--12-25')`"
+  },
+  {
+    "keyword": "xs:gDay",
+    "specUrl": "https://www.w3.org/TR/xmlschema-2/#gDay",
+    "description": "Represents a Gregorian day of the month (e.g. `---25`).\n`xs:gDay('---25')`"
+  },
+  {
+    "keyword": "xs:gMonth",
+    "specUrl": "https://www.w3.org/TR/xmlschema-2/#gMonth",
+    "description": "Represents a Gregorian month (e.g. `--12`).\n`xs:gMonth('--12')`"
+  },
+  {
+    "keyword": "xs:hexBinary",
+    "specUrl": "https://www.w3.org/TR/xmlschema-2/#hexBinary",
+    "description": "Represents binary data encoded as hexadecimal digits.\n`xs:hexBinary('48656C6C6F')`"
+  },
+  {
+    "keyword": "xs:base64Binary",
+    "specUrl": "https://www.w3.org/TR/xmlschema-2/#base64Binary",
+    "description": "Represents binary data encoded in Base64 format.\n`xs:base64Binary('SGVsbG8=')`"
+  },
+  {
+    "keyword": "xs:anyURI",
+    "specUrl": "https://www.w3.org/TR/xmlschema-2/#anyURI",
+    "description": "Represents a URI reference.\n`$x cast as xs:anyURI`"
+  },
+  {
+    "keyword": "xs:QName",
+    "specUrl": "https://www.w3.org/TR/xmlschema-2/#QName",
+    "description": "Represents an XML qualified name (prefix:local or local).\n`fn:QName('http://example.com', 'ex:foo')`"
+  },
+  {
+    "keyword": "xs:NOTATION",
+    "specUrl": "https://www.w3.org/TR/xmlschema-2/#NOTATION",
+    "description": "Represents the NOTATION type for referencing notation declarations in a DTD.\n`instance of xs:NOTATION`"
+  },
+  {
+    "keyword": "xs:normalizedString",
+    "specUrl": "https://www.w3.org/TR/xmlschema-2/#normalizedString",
+    "description": "A string with no line feeds, carriage returns, or tab characters.\n`$x cast as xs:normalizedString`"
+  },
+  {
+    "keyword": "xs:token",
+    "specUrl": "https://www.w3.org/TR/xmlschema-2/#token",
+    "description": "A normalized string with no leading/trailing whitespace and no internal sequences of whitespace.\n`$x cast as xs:token`"
+  },
+  {
+    "keyword": "xs:language",
+    "specUrl": "https://www.w3.org/TR/xmlschema-2/#language",
+    "description": "Represents a natural language identifier (e.g. `en`, `fr-CA`), as defined in RFC 3066.\n`$x cast as xs:language`"
+  },
+  {
+    "keyword": "xs:NMTOKEN",
+    "specUrl": "https://www.w3.org/TR/xmlschema-2/#NMTOKEN",
+    "description": "Represents an XML name token: a name without restrictions on the first character.\n`$x cast as xs:NMTOKEN`"
+  },
+  {
+    "keyword": "xs:Name",
+    "specUrl": "https://www.w3.org/TR/xmlschema-2/#Name",
+    "description": "Represents an XML name, which must start with a letter or underscore.\n`$x cast as xs:Name`"
+  },
+  {
+    "keyword": "xs:NCName",
+    "specUrl": "https://www.w3.org/TR/xmlschema-2/#NCName",
+    "description": "Represents a non-colonized XML name (no namespace prefix).\n`$x cast as xs:NCName`"
+  },
+  {
+    "keyword": "xs:ID",
+    "specUrl": "https://www.w3.org/TR/xmlschema-2/#ID",
+    "description": "Represents a unique identifier attribute value in an XML document.\n`$x cast as xs:ID`"
+  },
+  {
+    "keyword": "xs:IDREF",
+    "specUrl": "https://www.w3.org/TR/xmlschema-2/#IDREF",
+    "description": "Represents a reference to an xs:ID value in the same document.\n`$x cast as xs:IDREF`"
+  },
+  {
+    "keyword": "xs:ENTITY",
+    "specUrl": "https://www.w3.org/TR/xmlschema-2/#ENTITY",
+    "description": "Represents an unparsed entity reference declared in the DTD.\n`$x cast as xs:ENTITY`"
+  },
+  {
+    "keyword": "xs:nonPositiveInteger",
+    "specUrl": "https://www.w3.org/TR/xmlschema-2/#nonPositiveInteger",
+    "description": "An integer ≤ 0 (derived from xs:integer).\n`$x cast as xs:nonPositiveInteger`"
+  },
+  {
+    "keyword": "xs:negativeInteger",
+    "specUrl": "https://www.w3.org/TR/xmlschema-2/#negativeInteger",
+    "description": "An integer < 0 (derived from xs:nonPositiveInteger).\n`$x cast as xs:negativeInteger`"
+  },
+  {
+    "keyword": "xs:long",
+    "specUrl": "https://www.w3.org/TR/xmlschema-2/#long",
+    "description": "A 64-bit signed integer (−9223372036854775808 to 9223372036854775807).\n`$x cast as xs:long`"
+  },
+  {
+    "keyword": "xs:int",
+    "specUrl": "https://www.w3.org/TR/xmlschema-2/#int",
+    "description": "A 32-bit signed integer (−2147483648 to 2147483647).\n`$x cast as xs:int`"
+  },
+  {
+    "keyword": "xs:short",
+    "specUrl": "https://www.w3.org/TR/xmlschema-2/#short",
+    "description": "A 16-bit signed integer (−32768 to 32767).\n`$x cast as xs:short`"
+  },
+  {
+    "keyword": "xs:byte",
+    "specUrl": "https://www.w3.org/TR/xmlschema-2/#byte",
+    "description": "An 8-bit signed integer (−128 to 127).\n`$x cast as xs:byte`"
+  },
+  {
+    "keyword": "xs:nonNegativeInteger",
+    "specUrl": "https://www.w3.org/TR/xmlschema-2/#nonNegativeInteger",
+    "description": "An integer ≥ 0 (derived from xs:integer).\n`$x cast as xs:nonNegativeInteger`"
+  },
+  {
+    "keyword": "xs:unsignedLong",
+    "specUrl": "https://www.w3.org/TR/xmlschema-2/#unsignedLong",
+    "description": "A 64-bit unsigned integer (0 to 18446744073709551615).\n`$x cast as xs:unsignedLong`"
+  },
+  {
+    "keyword": "xs:unsignedInt",
+    "specUrl": "https://www.w3.org/TR/xmlschema-2/#unsignedInt",
+    "description": "A 32-bit unsigned integer (0 to 4294967295).\n`$x cast as xs:unsignedInt`"
+  },
+  {
+    "keyword": "xs:unsignedShort",
+    "specUrl": "https://www.w3.org/TR/xmlschema-2/#unsignedShort",
+    "description": "A 16-bit unsigned integer (0 to 65535).\n`$x cast as xs:unsignedShort`"
+  },
+  {
+    "keyword": "xs:unsignedByte",
+    "specUrl": "https://www.w3.org/TR/xmlschema-2/#unsignedByte",
+    "description": "An 8-bit unsigned integer (0 to 255).\n`$x cast as xs:unsignedByte`"
+  },
+  {
+    "keyword": "xs:positiveInteger",
+    "specUrl": "https://www.w3.org/TR/xmlschema-2/#positiveInteger",
+    "description": "An integer > 0 (derived from xs:nonNegativeInteger).\n`$x cast as xs:positiveInteger`"
+  },
+  {
+    "keyword": "xs:dateTimeStamp",
+    "specUrl": "https://www.w3.org/TR/xmlschema11-2/#dateTimeStamp",
+    "description": "A date and time value with a required timezone offset.\n`xs:dateTimeStamp('2024-01-15T10:30:00+01:00')`"
+  },
+  {
+    "keyword": "xs:anyAtomicType",
+    "specUrl": "https://www.w3.org/TR/xpath20/#id-sequencetype-syntax",
+    "description": "The abstract base type for all atomic types in XPath 2.0+.\n`instance of xs:anyAtomicType`"
+  },
+  {
+    "keyword": "xs:untypedAtomic",
+    "specUrl": "https://www.w3.org/TR/xpath-datamodel-31/#types-hierarchy",
+    "description": "An untyped atomic value, used for text nodes and untyped attribute values in XPath 2.0+.\n`$x cast as xs:untypedAtomic`"
+  },
+  {
+    "keyword": "xs:yearMonthDuration",
+    "specUrl": "https://www.w3.org/TR/xpath-datamodel-31/#types-hierarchy",
+    "description": "A duration expressed only in years and months (derived from xs:duration).\n`xs:yearMonthDuration('P1Y2M')`"
+  },
+  {
+    "keyword": "xs:dayTimeDuration",
+    "specUrl": "https://www.w3.org/TR/xpath-datamodel-31/#types-hierarchy",
+    "description": "A duration expressed in days, hours, minutes, and seconds (derived from xs:duration).\n`xs:dayTimeDuration('P3DT4H5M6S')`"
+  }
+]

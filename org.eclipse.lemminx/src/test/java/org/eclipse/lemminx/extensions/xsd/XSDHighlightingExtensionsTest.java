@@ -109,7 +109,9 @@ public class XSDHighlightingExtensionsTest extends AbstractCacheBasedTest {
 				"		</xs:restriction>\r\n" + //
 				"	</xs:simpleType>\r\n" + //
 				"</xs:schema>";
-		testHighlightsFor(xml, hl(r(3, 22, 3, 36), Write), hl(r(2, 29, 2, 46), Read), hl(r(11, 22, 11, 39), Read));
+		testHighlightsFor(xml, hl(r(3, 23, 3, 35), Write), //
+				hl(r(2, 29, 2, 46), Read), //
+				hl(r(11, 22, 11, 39), Read));
 	}
 
 	@Test
@@ -137,7 +139,8 @@ public class XSDHighlightingExtensionsTest extends AbstractCacheBasedTest {
 				"		</xs:restriction>\r\n" + //
 				"	</xs:simpleType>\r\n" + //
 				"</xs:schema>";
-		testHighlightsFor(xml, hl(r(15, 21, 15, 35), Write), hl(r(5, 22, 5, 39), Read));
+		testHighlightsFor(xml, hl(r(15, 22, 15, 34), Write), //
+				hl(r(5, 22, 5, 39), Read));
 	}
 
 	@Test
@@ -156,7 +159,8 @@ public class XSDHighlightingExtensionsTest extends AbstractCacheBasedTest {
 				"		</xs:keyref>\r\n" + //
 				"	</xs:element>\r\n" + //
 				"</xs:schema>";
-		testHighlightsFor(xml, hl(r(3, 15, 3, 19), Write), hl(r(7, 29, 7, 33), Read));
+		testHighlightsFor(xml, hl(r(3, 16, 3, 18), Write), //
+				hl(r(7, 29, 7, 33), Read));
 	}
 
 	@Test
@@ -187,7 +191,72 @@ public class XSDHighlightingExtensionsTest extends AbstractCacheBasedTest {
 				"		<xs:attribute name=\"id\" type=\"xs:ID\" />\r\n" + //
 				"	</xs:attributeGroup>\r\n" + //
 				"</xs:schema>";
-		testHighlightsFor(xml, hl(r(2, 25, 2, 33), Write), hl(r(1, 73, 1, 81), Read));
+		testHighlightsFor(xml, hl(r(2, 26, 2, 32), Write), //
+				hl(r(1, 73, 1, 81), Read));
+	}
+
+	@Test
+	public void highlightingOnAttributeNameFromXSD() throws BadLocationException {
+		// highlighting on xs:attribute/@name → highlights XPath usages including @
+		String xml = "<?xml version=\"1.1\" ?>\r\n" + //
+				"<xs:schema xmlns:xs=\"http://www.w3.org/2001/XMLSchema\"\r\n" + //
+				"    xmlns:vc=\"http://www.w3.org/2007/XMLSchema-versioning\"\r\n" + //
+				"    vc:minVersion=\"1.1\">\r\n" + //
+				"  <xs:complexType name=\"Item\">\r\n" + //
+				"    <xs:sequence>\r\n" + //
+				"      <xs:element name=\"name\" type=\"xs:string\"/>\r\n" + //
+				"    </xs:sequence>\r\n" + //
+				"    <xs:attribute name=\"pr|ice\" type=\"xs:decimal\"/>\r\n" + // <- cursor on xs:attribute/@name
+				"    <xs:assert test=\"@price > 0\"/>\r\n" + // <- @price highlighted (full attribute step)
+				"  </xs:complexType>\r\n" + //
+				"</xs:schema>";
+		testHighlightsFor(xml, hl(r(8, 24, 8, 29), Write), hl(r(9, 21, 9, 27), Read));
+	}
+
+	@Test
+	public void highlightingOnAttributeNameFromXPath() throws BadLocationException {
+		// highlighting on @price in XPath → highlights clicked usage +
+		// xs:attribute/@name
+		String xml = "<?xml version=\"1.1\" ?>\r\n" + //
+				"<xs:schema xmlns:xs=\"http://www.w3.org/2001/XMLSchema\"\r\n" + //
+				"    xmlns:vc=\"http://www.w3.org/2007/XMLSchema-versioning\"\r\n" + //
+				"    vc:minVersion=\"1.1\">\r\n" + //
+				"  <xs:complexType name=\"Item\">\r\n" + //
+				"    <xs:sequence>\r\n" + //
+				"      <xs:element name=\"name\" type=\"xs:string\"/>\r\n" + //
+				"    </xs:sequence>\r\n" + //
+				"    <xs:attribute name=\"price\" type=\"xs:decimal\"/>\r\n" + // <- xs:attribute/@name highlighted
+																				// (Read)
+				"    <xs:assert test=\"@pri|ce > 0\"/>\r\n" + // <- cursor on @price in XPath (Write, includes @)
+				"  </xs:complexType>\r\n" + //
+				"</xs:schema>";
+		testHighlightsFor(xml, hl(r(9, 21, 9, 27), Read), hl(r(8, 23, 8, 30), Write));
+	}
+
+	@Test
+	public void highlightingOnElementInComplexXPath() throws BadLocationException {
+		// highlighting on element name in complex XPath expression like
+		// count(lignes/ligne)
+		String xml = "<?xml version=\"1.1\" ?>\r\n" + //
+				"<xs:schema xmlns:xs=\"http://www.w3.org/2001/XMLSchema\"\r\n" + //
+				"    xmlns:vc=\"http://www.w3.org/2007/XMLSchema-versioning\"\r\n" + //
+				"    vc:minVersion=\"1.1\">\r\n" + //
+				"  <xs:element name=\"root\">\r\n" + //
+				"    <xs:complexType>\r\n" + //
+				"      <xs:sequence>\r\n" + //
+				"        <xs:element name=\"lignes\">\r\n" + // <- xs:element/@name highlighted (Read)
+				"          <xs:complexType>\r\n" + //
+				"            <xs:sequence>\r\n" + //
+				"              <xs:element name=\"ligne\" type=\"xs:string\" maxOccurs=\"unbounded\"/>\r\n" + //
+				"            </xs:sequence>\r\n" + //
+				"          </xs:complexType>\r\n" + //
+				"        </xs:element>\r\n" + //
+				"      </xs:sequence>\r\n" + //
+				"      <xs:assert test=\"count(lig|nes/ligne) ge 1\"/>\r\n" + // <- cursor on "lignes" in XPath (Write)
+				"    </xs:complexType>\r\n" + //
+				"  </xs:element>\r\n" + //
+				"</xs:schema>";
+		testHighlightsFor(xml, hl(r(15, 29, 15, 35), Read), hl(r(7, 25, 7, 33), Write));
 	}
 
 	@Test

@@ -71,10 +71,9 @@ public class XSDHighlightingParticipant implements IHighlightingParticipant {
 				|| XSDUtils.isXSAttributeGroup(attr.getOwnerElement()))) {
 			// It's an target attribute, highlight all origin attributes linked to this
 			// target attribute
-			DOMAttr targetAttr = attr;
+			DOMAttr targetAttr = attr;			
 			highlights.add(new DocumentHighlight(
-					XMLPositionUtility.createRange(targetAttr.getNodeAttrValue().getStart(),
-							targetAttr.getNodeAttrValue().getEnd(), targetAttr.getOwnerDocument()),
+					XMLPositionUtility.selectAttributeValue(targetAttr, true),
 					DocumentHighlightKind.Write));
 			XSDUtils.searchXSOriginAttributes(targetAttr,
 					(origin, target) -> highlights.add(new DocumentHighlight(

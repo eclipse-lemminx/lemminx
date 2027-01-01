@@ -15,8 +15,10 @@ package org.eclipse.lemminx.dom;
 import java.util.AbstractList;
 import java.util.ArrayList;
 import java.util.Collections;
+import java.util.HashMap;
 import java.util.Iterator;
 import java.util.List;
+import java.util.Map;
 
 import org.w3c.dom.DOMException;
 import org.w3c.dom.NamedNodeMap;
@@ -63,6 +65,8 @@ public abstract class DOMNode implements Node, DOMRange {
 	DOMNode nextSibling;
 
 	DOMNode parent;
+
+	private Map<String, Object> userData;
 
 	static final NodeList EMPTY_CHILDREN = new NodeList() {
 
@@ -986,8 +990,8 @@ public abstract class DOMNode implements Node, DOMRange {
 	}
 
 	@Override
-	public Object getUserData(String arg0) {
-		return null;
+	public Object getUserData(String key) {
+		return userData != null ? userData.get(key) : null;
 	}
 
 	/*
@@ -1062,8 +1066,11 @@ public abstract class DOMNode implements Node, DOMRange {
 	}
 
 	@Override
-	public Object setUserData(String arg0, Object arg1, UserDataHandler arg2) {
-		return null;
+	public Object setUserData(String key, Object data, UserDataHandler handler) {
+		if (userData == null) {
+			userData = new HashMap<>();
+		}
+		return data != null ? userData.put(key, data) : userData.remove(key);
 	}
 
 }

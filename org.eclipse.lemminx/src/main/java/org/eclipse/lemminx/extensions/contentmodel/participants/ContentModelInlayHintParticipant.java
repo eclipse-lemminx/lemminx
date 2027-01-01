@@ -42,8 +42,8 @@ import org.eclipse.lsp4j.jsonrpc.messages.Either;
  *
  * <ul>
  * <li><b>Default attribute values</b>: shows default/fixed attribute values
- * from the bound grammar (XSD, DTD) when an element does not explicitly
- * specify them.</li>
+ * from the bound grammar (XSD, DTD) when an element does not explicitly specify
+ * them.</li>
  * <li><b>Attribute types</b>: shows the type of each attribute (e.g.,
  * {@code : xs:integer}) after the attribute name.</li>
  * <li><b>Element types</b>: shows the type of each element (e.g.,
@@ -86,8 +86,8 @@ import org.eclipse.lsp4j.jsonrpc.messages.Either;
  * </ul>
  *
  * <p>
- * Types equal to {@code xs:string} are filtered out as they are too common
- * to be informative.
+ * Types equal to {@code xs:string} are filtered out as they are too common to
+ * be informative.
  * </p>
  */
 public class ContentModelInlayHintParticipant implements IInlayHintParticipant {
@@ -121,8 +121,8 @@ public class ContentModelInlayHintParticipant implements IInlayHintParticipant {
 		findInlayHintsInNode(document, document, settings, rangeStart, rangeEnd, inlayHints, cancelChecker);
 	}
 
-	private void findInlayHintsInNode(DOMNode node, DOMDocument document, XMLInlayHintSettings settings,
-			int rangeStart, int rangeEnd, List<InlayHint> inlayHints, CancelChecker cancelChecker) {
+	private void findInlayHintsInNode(DOMNode node, DOMDocument document, XMLInlayHintSettings settings, int rangeStart,
+			int rangeEnd, List<InlayHint> inlayHints, CancelChecker cancelChecker) {
 		cancelChecker.checkCanceled();
 		if (rangeStart != -1) {
 			if (node.getEnd() < rangeStart) {
@@ -139,22 +139,18 @@ public class ContentModelInlayHintParticipant implements IInlayHintParticipant {
 			} catch (CacheResourceDownloadingException e) {
 				// Grammar is being downloaded, skip
 			} catch (Exception e) {
-				LOGGER.log(Level.WARNING, "Error while computing inlay hints for element '"
-						+ element.getTagName() + "'.", e);
+				LOGGER.log(Level.WARNING,
+						"Error while computing inlay hints for element '" + element.getTagName() + "'.", e);
 			}
 		}
-		List<DOMNode> children = node.getChildren();
-		if (children != null) {
-			for (DOMNode child : children) {
-				findInlayHintsInNode(child, document, settings, rangeStart, rangeEnd, inlayHints, cancelChecker);
-			}
+		for (DOMNode child : node.children()) {
+			findInlayHintsInNode(child, document, settings, rangeStart, rangeEnd, inlayHints, cancelChecker);
 		}
 	}
 
 	private void collectHints(DOMElement element, DOMDocument document, XMLInlayHintSettings settings,
 			List<InlayHint> inlayHints) {
-		if (!element.hasStartTag()
-				|| element.getOffsetBeforeCloseOfStartTag() == DOMNode.NULL_VALUE) {
+		if (!element.hasStartTag() || element.getOffsetBeforeCloseOfStartTag() == DOMNode.NULL_VALUE) {
 			return;
 		}
 		Collection<CMDocument> cmDocuments = contentModelManager.findCMDocument(element);
@@ -178,8 +174,8 @@ public class ContentModelInlayHintParticipant implements IInlayHintParticipant {
 		}
 	}
 
-	private void collectAttributeTypeHints(DOMElement element, CMElementDeclaration cmElement,
-			DOMDocument document, List<InlayHint> inlayHints) {
+	private void collectAttributeTypeHints(DOMElement element, CMElementDeclaration cmElement, DOMDocument document,
+			List<InlayHint> inlayHints) {
 		List<DOMAttr> attrs = element.getAttributeNodes();
 		if (attrs == null) {
 			return;
@@ -207,8 +203,8 @@ public class ContentModelInlayHintParticipant implements IInlayHintParticipant {
 		}
 	}
 
-	private void collectElementTypeHint(DOMElement element, CMElementDeclaration cmElement,
-			DOMDocument document, List<InlayHint> inlayHints) {
+	private void collectElementTypeHint(DOMElement element, CMElementDeclaration cmElement, DOMDocument document,
+			List<InlayHint> inlayHints) {
 		String typeName = cmElement.getTypeName();
 		if (typeName == null || isStringType(typeName)) {
 			return;
@@ -231,8 +227,8 @@ public class ContentModelInlayHintParticipant implements IInlayHintParticipant {
 		inlayHints.add(hint);
 	}
 
-	private void collectDefaultAttributeHints(DOMElement element, CMElementDeclaration cmElement,
-			DOMDocument document, List<InlayHint> inlayHints) {
+	private void collectDefaultAttributeHints(DOMElement element, CMElementDeclaration cmElement, DOMDocument document,
+			List<InlayHint> inlayHints) {
 		Collection<CMAttributeDeclaration> attributes = cmElement.getAttributes();
 		if (attributes == null || attributes.isEmpty()) {
 			return;

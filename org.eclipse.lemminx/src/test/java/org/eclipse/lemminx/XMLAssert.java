@@ -36,6 +36,8 @@ import java.util.function.Predicate;
 import java.util.stream.Collectors;
 import java.util.stream.Stream;
 
+import org.apache.xerces.impl.XMLEntityManager;
+import org.apache.xerces.util.URI.MalformedURIException;
 import org.eclipse.lemminx.client.CodeLensKind;
 import org.eclipse.lemminx.client.CodeLensKindCapabilities;
 import org.eclipse.lemminx.client.ExtendedCodeLensCapabilities;
@@ -54,6 +56,7 @@ import org.eclipse.lemminx.extensions.contentmodel.settings.XMLSchemaSettings;
 import org.eclipse.lemminx.extensions.contentmodel.settings.XMLValidationRootSettings;
 import org.eclipse.lemminx.extensions.generators.FileContentGeneratorManager;
 import org.eclipse.lemminx.extensions.generators.FileContentGeneratorSettings;
+import org.eclipse.lemminx.extensions.xsl.settings.XSLTSettings;
 import org.eclipse.lemminx.services.XMLLanguageService;
 import org.eclipse.lemminx.services.extensions.diagnostics.IXMLErrorCode;
 import org.eclipse.lemminx.services.extensions.save.AbstractSaveContext;
@@ -62,6 +65,7 @@ import org.eclipse.lemminx.settings.XMLCodeLensSettings;
 import org.eclipse.lemminx.settings.XMLInlayHintSettings;
 import org.eclipse.lemminx.settings.XMLSymbolSettings;
 import org.eclipse.lemminx.settings.capabilities.CompletionResolveSupportProperty;
+import org.eclipse.lemminx.utils.DOMUtils;
 import org.eclipse.lemminx.utils.StringUtils;
 import org.eclipse.lemminx.utils.XMLPositionUtility;
 import org.eclipse.lsp4j.CodeAction;
@@ -985,14 +989,13 @@ public class XMLAssert {
 		return diagParams.flatMap(d -> d.getDiagnostics().stream())
 				.map(d -> cleanExceptionMessage.apply(getMessageAsString(d))).collect(Collectors.toList());
 	}
-	
+
 	/**
-		* Helper method to extract String from Either<String, MarkupContent>
-		*/
+	 * Helper method to extract String from Either<String, MarkupContent>
+	 */
 	private static String getMessageAsString(Diagnostic diagnostic) {
-		return diagnostic.getMessage().isLeft() ?
-			diagnostic.getMessage().getLeft() :
-			diagnostic.getMessage().getRight().getValue();
+		return diagnostic.getMessage().isLeft() ? diagnostic.getMessage().getLeft()
+				: diagnostic.getMessage().getRight().getValue();
 	}
 
 	private static final Function<String, String> cleanExceptionMessage = (message) -> {
@@ -1035,11 +1038,10 @@ public class XMLAssert {
 			XMLValidationRootSettings validationSettings) {
 		DOMDocument xmlDocument = DOMParser.getInstance().parse(xml, fileURI, ls.getResolverExtensionManager());
 		ls.setDocumentProvider((uri) -> xmlDocument);
-		CompletableFuture<Void> downloadsFuture = ls.publishDiagnostics(xmlDocument,
-				params -> {
-				}, (doc) -> {
-				}, validationSettings, Collections.emptyMap(), () -> {
-				});
+		CompletableFuture<Void> downloadsFuture = ls.publishDiagnostics(xmlDocument, params -> {
+		}, (doc) -> {
+		}, validationSettings, Collections.emptyMap(), () -> {
+		});
 		if (downloadsFuture != null) {
 			try {
 				downloadsFuture.get(10, java.util.concurrent.TimeUnit.SECONDS);
@@ -1297,8 +1299,7 @@ public class XMLAssert {
 		VersionedTextDocumentIdentifier versionedTextDocumentIdentifier = new VersionedTextDocumentIdentifier(uri,
 				version);
 		List<Either<TextEdit, SnippetTextEdit>> edits = Arrays.stream(te)
-				.map(Either::<TextEdit, SnippetTextEdit>forLeft)
-				.collect(Collectors.toList());
+				.map(Either::<TextEdit, SnippetTextEdit>forLeft).collect(Collectors.toList());
 		return new TextDocumentEdit(versionedTextDocumentIdentifier, edits);
 	}
 
@@ -1306,8 +1307,7 @@ public class XMLAssert {
 		VersionedTextDocumentIdentifier versionedTextDocumentIdentifier = new VersionedTextDocumentIdentifier(uri,
 				version);
 		List<Either<TextEdit, SnippetTextEdit>> edits = Arrays.stream(sne)
-				.map(Either::<TextEdit, SnippetTextEdit>forRight)
-				.collect(Collectors.toList());
+				.map(Either::<TextEdit, SnippetTextEdit>forRight).collect(Collectors.toList());
 		return new TextDocumentEdit(versionedTextDocumentIdentifier, edits);
 	}
 
@@ -1315,9 +1315,10 @@ public class XMLAssert {
 	 * Creates a {@link SnippetTextEdit} with the given range and snippet text.
 	 *
 	 * <p>
-	 * Use this helper together with {@link #caSnippet(Diagnostic, SnippetTextEdit...)}
-	 * to test code actions that use LSP 3.18 SnippetTextEdit (e.g. cursor
-	 * positioning with tabstops {@code $1}, {@code $0}).
+	 * Use this helper together with
+	 * {@link #caSnippet(Diagnostic, SnippetTextEdit...)} to test code actions that
+	 * use LSP 3.18 SnippetTextEdit (e.g. cursor positioning with tabstops
+	 * {@code $1}, {@code $0}).
 	 * </p>
 	 *
 	 * @param startLine      the start line of the range.
@@ -1340,9 +1341,8 @@ public class XMLAssert {
 	 * Creates an expected {@link CodeAction} with {@link SnippetTextEdit} edits.
 	 *
 	 * <p>
-	 * This is the snippet counterpart of
-	 * {@link #ca(Diagnostic, TextEdit...)}. Use it to assert code actions
-	 * when the LSP client supports
+	 * This is the snippet counterpart of {@link #ca(Diagnostic, TextEdit...)}. Use
+	 * it to assert code actions when the LSP client supports
 	 * {@code workspace.workspaceEdit.snippetEditSupport}.
 	 * </p>
 	 *
@@ -1370,8 +1370,7 @@ public class XMLAssert {
 		VersionedTextDocumentIdentifier versionedTextDocumentIdentifier = new VersionedTextDocumentIdentifier(fileUri,
 				0);
 		List<Either<TextEdit, SnippetTextEdit>> edits = Arrays.stream(snippetEdits)
-				.map(Either::<TextEdit, SnippetTextEdit>forRight)
-				.collect(Collectors.toList());
+				.map(Either::<TextEdit, SnippetTextEdit>forRight).collect(Collectors.toList());
 		TextDocumentEdit textDocumentEdit = new TextDocumentEdit(versionedTextDocumentIdentifier, edits);
 		WorkspaceEdit workspaceEdit = new WorkspaceEdit(Collections.singletonList(Either.forLeft(textDocumentEdit)));
 		codeAction.setEdit(workspaceEdit);
@@ -1427,15 +1426,14 @@ public class XMLAssert {
 	public static Either<TextDocumentEdit, ResourceOperation> teOp(String uri, int startLine, int startChar,
 			int endLine, int endChar, String newText) {
 		TextEdit edit = te(startLine, startChar, endLine, endChar, newText);
-		List<Either<TextEdit, SnippetTextEdit>> edits = Collections.singletonList(
-				Either.<TextEdit, SnippetTextEdit>forLeft(edit));
+		List<Either<TextEdit, SnippetTextEdit>> edits = Collections
+				.singletonList(Either.<TextEdit, SnippetTextEdit>forLeft(edit));
 		return Either.forLeft(new TextDocumentEdit(new VersionedTextDocumentIdentifier(uri, 0), edits));
 	}
 
 	public static Either<TextDocumentEdit, ResourceOperation> teOp(String uri, TextEdit... te) {
 		List<Either<TextEdit, SnippetTextEdit>> edits = Arrays.stream(te)
-				.map(Either::<TextEdit, SnippetTextEdit>forLeft)
-				.collect(Collectors.toList());
+				.map(Either::<TextEdit, SnippetTextEdit>forLeft).collect(Collectors.toList());
 		return Either.forLeft(new TextDocumentEdit(new VersionedTextDocumentIdentifier(uri, 0), edits));
 	}
 
@@ -1484,6 +1482,13 @@ public class XMLAssert {
 	public static void assertHover(XMLLanguageService xmlLanguageService, String value, String catalogPath,
 			String fileURI, String expectedHoverLabel, Range expectedHoverRange, ContentModelSettings settings,
 			SharedSettings sharedSettings) throws BadLocationException {
+		assertHover(xmlLanguageService, value, catalogPath, fileURI, expectedHoverLabel, expectedHoverRange, settings,
+				null, sharedSettings);
+	}
+
+	public static void assertHover(XMLLanguageService xmlLanguageService, String value, String catalogPath,
+			String fileURI, String expectedHoverLabel, Range expectedHoverRange, ContentModelSettings settings,
+			XSLTSettings xsltSettings, SharedSettings sharedSettings) throws BadLocationException {
 		int offset = value.indexOf("|");
 		value = value.substring(0, offset) + value.substring(offset + 1);
 
@@ -1491,8 +1496,8 @@ public class XMLAssert {
 
 		Position position = document.positionAt(offset);
 
-		DOMDocument htmlDoc = DOMParser.getInstance().parse(document, xmlLanguageService.getResolverExtensionManager());
-		xmlLanguageService.setDocumentProvider((uri) -> htmlDoc);
+		DOMDocument xmlDocument = parseXML(document, xmlLanguageService);
+		
 		// Configure XML catalog for XML schema
 		if (catalogPath != null) {
 			settings.setCatalogs(new String[] { catalogPath });
@@ -1500,8 +1505,19 @@ public class XMLAssert {
 		xmlLanguageService.doSave(new SettingsSaveContext(settings));
 		xmlLanguageService.initializeIfNeeded();
 
-		Hover hover = xmlLanguageService.doHover(htmlDoc, position, sharedSettings);
+		Hover hover = xmlLanguageService.doHover(xmlDocument, position, sharedSettings);
 		assertHover(expectedHoverLabel, expectedHoverRange, hover);
+	}
+
+	private static DOMDocument parseXML(TextDocument document, XMLLanguageService xmlLanguageService) {
+		DOMDocument xmlDocument = DOMParser.getInstance().parse(document, xmlLanguageService.getResolverExtensionManager());
+		xmlLanguageService.setDocumentProvider((uri) -> {
+			if (uri == null || uri.equals(xmlDocument.getDocumentURI())) {
+				return xmlDocument;
+			}
+			return DOMUtils.loadDocument(uri, null);
+		});
+		return xmlDocument;
 	}
 
 	public static void assertHover(String expectedHoverLabel, Range expectedHoverRange, Hover actualHover) {
@@ -1711,9 +1727,7 @@ public class XMLAssert {
 			xmlLanguageService = new XMLLanguageService();
 		}
 
-		DOMDocument xmlDocument = DOMParser.getInstance().parse(document,
-				xmlLanguageService.getResolverExtensionManager());
-		xmlLanguageService.setDocumentProvider((uri) -> xmlDocument);
+		DOMDocument xmlDocument = parseXML(document, xmlLanguageService);
 
 		List<? extends LocationLink> actual = xmlLanguageService.findDefinition(xmlDocument, position, () -> {
 		});
@@ -2267,12 +2281,8 @@ public class XMLAssert {
 		final String uri = fileURI;
 		Optional<TextDocumentEdit> documentChange = workspaceEdit.getDocumentChanges().stream().filter(Either::isLeft)
 				.filter(e -> uri.equals(e.getLeft().getTextDocument().getUri())).map(Either::getLeft).findFirst();
-		List<TextEdit> actualEdits = documentChange.isPresent() ?
-				documentChange.get().getEdits().stream()
-					.filter(Either::isLeft)
-					.map(Either::getLeft)
-					.collect(Collectors.toList())
-				: Collections.emptyList();
+		List<TextEdit> actualEdits = documentChange.isPresent() ? documentChange.get().getEdits().stream()
+				.filter(Either::isLeft).map(Either::getLeft).collect(Collectors.toList()) : Collections.emptyList();
 		assertArrayEquals(expectedEdits.toArray(), actualEdits.toArray());
 	}
 
@@ -2324,14 +2334,14 @@ public class XMLAssert {
 
 	/**
 	 * Simulates how an LSP client applies linked editing when the user types a
-	 * single character at the cursor: the client mirrors the edit into every
-	 * linked range at the same relative offset, but only when the typed
-	 * character matches the word pattern returned by the server; otherwise the
-	 * character is only inserted where the user actually typed it.
+	 * single character at the cursor: the client mirrors the edit into every linked
+	 * range at the same relative offset, but only when the typed character matches
+	 * the word pattern returned by the server; otherwise the character is only
+	 * inserted where the user actually typed it.
 	 *
 	 * This complements {@link #testLinkedEditingFor} (which only asserts the
-	 * ranges/word pattern returned by the server) by asserting the resulting
-	 * text a client would actually produce, which is what matters to the user.
+	 * ranges/word pattern returned by the server) by asserting the resulting text a
+	 * client would actually produce, which is what matters to the user.
 	 *
 	 * @param xml       the XML content with the cursor marked by '|'.
 	 * @param typedChar the character the user types at the cursor.
@@ -2570,21 +2580,24 @@ public class XMLAssert {
 	// ------------------- Inline Completion assert
 
 	/**
-	 * Test inline completion with default language service, expecting specific insert texts
+	 * Test inline completion with default language service, expecting specific
+	 * insert texts
 	 */
 	public static void testInlineCompletionFor(String xml, String... expectedInsertTexts) throws BadLocationException {
 		testInlineCompletionFor(new XMLLanguageService(), xml, null, null, expectedInsertTexts);
 	}
 
 	/**
-	 * Test inline completion with default language service, expecting a specific count
+	 * Test inline completion with default language service, expecting a specific
+	 * count
 	 */
 	public static void testInlineCompletionFor(String xml, int expectedCount) throws BadLocationException {
 		testInlineCompletionFor(new XMLLanguageService(), xml, null, expectedCount);
 	}
 
 	/**
-	 * Test inline completion with custom language service, expecting specific insert texts
+	 * Test inline completion with custom language service, expecting specific
+	 * insert texts
 	 */
 	public static void testInlineCompletionFor(XMLLanguageService xmlLanguageService, String xml, String fileURI,
 			String... expectedInsertTexts) throws BadLocationException {
@@ -2592,7 +2605,8 @@ public class XMLAssert {
 	}
 
 	/**
-	 * Test inline completion with custom language service, expecting a specific count
+	 * Test inline completion with custom language service, expecting a specific
+	 * count
 	 */
 	public static void testInlineCompletionFor(XMLLanguageService xmlLanguageService, String xml, String fileURI,
 			int expectedCount) throws BadLocationException {
@@ -2600,7 +2614,8 @@ public class XMLAssert {
 	}
 
 	/**
-	 * Test inline completion with custom language service, expecting both count and insert texts
+	 * Test inline completion with custom language service, expecting both count and
+	 * insert texts
 	 */
 	public static void testInlineCompletionFor(XMLLanguageService xmlLanguageService, String xml, String fileURI,
 			Integer expectedCount, String... expectedInsertTexts) throws BadLocationException {
@@ -2616,8 +2631,8 @@ public class XMLAssert {
 		context.setTriggerKind(InlineCompletionTriggerKind.Invoked);
 
 		SharedSettings settings = new SharedSettings();
-		InlineCompletionList list = xmlLanguageService.doInlineCompletion(xmlDoc, position, context,
-				settings, NULL_CHECKER);
+		InlineCompletionList list = xmlLanguageService.doInlineCompletion(xmlDoc, position, context, settings,
+				NULL_CHECKER);
 
 		if (expectedCount != null) {
 			assertEquals(expectedCount.intValue(), list.getItems().size());
@@ -2629,17 +2644,13 @@ public class XMLAssert {
 		}
 	}
 
-	public static void assertInlineCompletion(InlineCompletionList completions,
-			String expectedInsertText) {
-		List<InlineCompletionItem> matches = completions.getItems().stream()
-				.filter(item -> {
-					String insertText = getInlineCompletionInsertText(item);
-					return expectedInsertText.equals(insertText);
-				})
-				.collect(Collectors.toList());
+	public static void assertInlineCompletion(InlineCompletionList completions, String expectedInsertText) {
+		List<InlineCompletionItem> matches = completions.getItems().stream().filter(item -> {
+			String insertText = getInlineCompletionInsertText(item);
+			return expectedInsertText.equals(insertText);
+		}).collect(Collectors.toList());
 
-		assertTrue(matches.size() > 0,
-				"No inline completion item found with insert text: " + expectedInsertText);
+		assertTrue(matches.size() > 0, "No inline completion item found with insert text: " + expectedInsertText);
 	}
 
 	private static String getInlineCompletionInsertText(InlineCompletionItem item) {
@@ -2701,8 +2712,7 @@ public class XMLAssert {
 			SemanticTokenData... expected) {
 		List<Integer> data = tokens.getData();
 		int tokenCount = data.size() / 5;
-		assertEquals(expected.length, tokenCount,
-				"Expected " + expected.length + " tokens but got " + tokenCount);
+		assertEquals(expected.length, tokenCount, "Expected " + expected.length + " tokens but got " + tokenCount);
 
 		int previousLine = 0;
 		int previousStartChar = 0;
@@ -2746,5 +2756,10 @@ public class XMLAssert {
 			this.tokenType = tokenType;
 			this.tokenModifiers = tokenModifiers;
 		}
+	}
+	
+	public static String getFileUri(String relativeFile) throws MalformedURIException {
+		return XMLEntityManager.expandSystemId(relativeFile, "src/test/resources/test.xml", true).replace("///",
+				"/");
 	}
 }

@@ -446,6 +446,8 @@ public class XMLTextDocumentService extends AbstractTextDocumentService<DOMDocum
 	@Override
 	public void didOpen(DidOpenTextDocumentParams params) {
 		ModelTextDocument<DOMDocument, SharedSettings> document = documents.onDidOpenTextDocument(params);
+		// Invalidate cache since document is now open
+		xmlLanguageServer.invalidateCachedDocument(params.getTextDocument().getUri());
 		triggerValidationFor(document, TriggeredBy.didOpen);
 	}
 
@@ -455,6 +457,8 @@ public class XMLTextDocumentService extends AbstractTextDocumentService<DOMDocum
 	@Override
 	public void didChange(DidChangeTextDocumentParams params) {
 		ModelTextDocument<DOMDocument, SharedSettings> document = documents.onDidChangeTextDocument(params);
+		// Invalidate cache since document content changed
+		xmlLanguageServer.invalidateCachedDocument(params.getTextDocument().getUri());
 		triggerValidationFor(document, TriggeredBy.didChange, params.getContentChanges());
 	}
 
@@ -482,6 +486,8 @@ public class XMLTextDocumentService extends AbstractTextDocumentService<DOMDocum
 		}
 		// Remove the document from the cache and dispose it
 		documents.onDidCloseTextDocument(params);
+		// Invalidate cache when document is closed (it may be re-opened or modified externally)
+		xmlLanguageServer.invalidateCachedDocument(uri);
 	}
 
 	@Override

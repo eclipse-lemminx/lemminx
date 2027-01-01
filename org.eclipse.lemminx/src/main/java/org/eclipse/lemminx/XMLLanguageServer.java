@@ -41,10 +41,13 @@ import org.eclipse.lemminx.extensions.contentmodel.settings.ContentModelSettings
 import org.eclipse.lemminx.extensions.contentmodel.settings.XMLValidationRootSettings;
 import org.eclipse.lemminx.extensions.index.WorkspaceIndex;
 import org.eclipse.lemminx.logs.LogHelper;
+import org.eclipse.lemminx.services.ClosedDocumentCache;
 import org.eclipse.lemminx.services.IXMLDocumentProvider;
 import org.eclipse.lemminx.services.IXMLNotificationService;
 import org.eclipse.lemminx.services.IXMLValidationService;
 import org.eclipse.lemminx.services.XMLLanguageService;
+import org.eclipse.lemminx.uriresolver.URIResolverExtensionManager;
+import org.eclipse.lemminx.utils.DOMUtils;
 import org.eclipse.lemminx.settings.AllXMLSettings;
 import org.eclipse.lemminx.settings.InitializationOptionsSettings;
 import org.eclipse.lemminx.settings.ServerSettings;
@@ -105,6 +108,7 @@ public class XMLLanguageServer implements ProcessLanguageServer, XMLLanguageServ
 	private Integer parentProcessId;
 	private XMLCapabilityManager capabilityManager;
 	private TelemetryManager telemetryManager;
+	private final ClosedDocumentCache closedDocumentCache;
 
 	public XMLLanguageServer() {
 		xmlTextDocumentService = new XMLTextDocumentService(this);
@@ -119,6 +123,7 @@ public class XMLLanguageServer implements ProcessLanguageServer, XMLLanguageServ
 		xmlLanguageService.setProgressSupport(this);
 
 		delayer = Executors.newScheduledThreadPool(1);
+		closedDocumentCache = new ClosedDocumentCache();
 	}
 
 	@Override
@@ -382,8 +387,51 @@ public class XMLLanguageServer implements ProcessLanguageServer, XMLLanguageServ
 
 	@Override
 	public DOMDocument getDocument(String uri) {
+		// First check if document is open
 		ModelTextDocument<DOMDocument, SharedSettings> document = xmlTextDocumentService.getDocument(uri);
-		return document != null ? document.getModel() : null;
+		if (document != null) {
+			return document.getModel();
+		}
+		
+		// If not open, check cache for closed documents
+		DOMDocument cachedDoc = closedDocumentCache.get(uri);
+		if (cachedDoc != null) {
+			return cachedDoc;
+		}
+		
+		// Document not open and not in cache
+		return null;
+	}
+
+	@Override
+	public DOMDocument getOrLoadDocument(String uri, URIResolverExtensionManager resolverManager) {
+		// First check if document is open or cached
+		DOMDocument doc = getDocument(uri);
+		if (doc != null) {
+			return doc;
+		}
+		
+		// Not found, load from disk
+		DOMDocument loadedDoc = DOMUtils.loadDocument(uri, resolverManager);
+		
+		// Cache the loaded document if successful
+		if (loadedDoc != null && !xmlTextDocumentService.documentIsOpen(uri)) {
+			closedDocumentCache.put(uri, loadedDoc);
+		}
+		
+		return loadedDoc;
+	}
+
+	/**
+	 * Invalidates (removes) a document from the cache.
+	 * Called when a document is opened, closed, or modified.
+	 * 
+	 * @param uri the document URI
+	 */
+	public void invalidateCachedDocument(String uri) {
+		if (uri != null) {
+			closedDocumentCache.remove(uri);
+		}
 	}
 
 	@Override
